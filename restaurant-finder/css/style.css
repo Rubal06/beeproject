@@ -147,11 +147,6 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: var(--shadow-badge);
 }
 
-/* ==========================================================================
-   1. HERO BANNER SECTION
-   Full-width section, roughly full viewport height (min-height: 90vh)
-   Food photography background image with warm fallback
-   ========================================================================== */
 .hero-banner {
   position: relative;
   min-height: 90vh;
@@ -187,7 +182,6 @@ h1, h2, h3, h4, h5, h6 {
   position: relative;
   z-index: 10;
   width: 100%;
-  max-width: 1200px;
   display: flex;
   justify-content: center;
   align-items: center;
