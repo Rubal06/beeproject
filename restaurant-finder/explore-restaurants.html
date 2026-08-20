@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explore Restaurants — Restaurant Finder</title>
+  <meta name="description" content="Browse all restaurants with photos, ratings, and locations. Click any spot for menu, reviews, and ratings.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="details-page-body">
+
+  <header class="details-topbar">
+    <div class="hero-navbar details-navbar">
+      <a href="index.html" class="hero-logo-simple">
+        <span class="badge-emoji">🍔</span> Restaurant Finder
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="explore-restaurants.html" class="nav-link">Explore Restaurants</a>
+        <a href="index.html#filter-section" class="nav-link">Find Your Vibe</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="explore-main">
+
+    <!-- Browse all restaurants (photos, ratings, location) -->
+    <section id="explore-browse-section" class="explore-browse-section">
+      <div class="explore-page-header">
+        <h1 class="explore-page-title">Explore Restaurants 🍽️</h1>
+        <p class="explore-page-subtitle">Browse every spot in our collection — click a restaurant to see its full menu, reviews, and rating options.</p>
+      </div>
+      <div id="explore-grid" class="explore-grid scattered-grid">
+        <!-- Populated by js/details.js -->
+      </div>
+    </section>
+
+    <!-- Full detail view (shown when ?id= is in URL — from explore click OR survey View Details) -->
+    <section id="explore-detail-section" class="explore-detail-section hidden">
+      <a href="explore-restaurants.html" class="details-back-link" id="back-to-explore-link">← Back to All Restaurants</a>
+
+      <div id="details-error" class="details-state-msg hidden">
+        <div class="empty-state-emoji">😕</div>
+        <h3>Restaurant Not Found</h3>
+        <p>We couldn't find that restaurant. Pick one from the list above.</p>
+        <a href="explore-restaurants.html" class="btn btn-primary" style="margin-top: var(--spacing-sm);">Browse Restaurants</a>
+      </div>
+
+      <article id="details-content" class="details-card hidden">
+        <div class="details-hero details-hero-with-photo">
+          <div id="details-photo" class="details-photo"></div>
+          <div class="details-hero-text">
+            <div id="details-emoji" class="details-emoji"></div>
+            <h2 id="details-name" class="details-title"></h2>
+            <p id="details-meta" class="details-meta"></p>
+            <p id="details-location" class="details-location"></p>
+            <div id="details-rating" class="details-rating-badge"></div>
+          </div>
+        </div>
+
+        <section class="details-section">
+          <h2 class="details-section-title">Menu</h2>
+          <ul id="details-menu" class="details-menu-list"></ul>
+        </section>
+
+        <section class="details-section">
+          <h2 class="details-section-title">Customer Reviews</h2>
+          <div id="details-reviews" class="details-reviews-list"></div>
+        </section>
+
+        <section class="details-section details-rating-section">
+          <h2 class="details-section-title">Rate This Restaurant</h2>
+          <p class="details-rating-hint">Tap a star to select your rating (1–5)</p>
+
+          <div id="star-rating-picker" class="star-rating-picker" role="group" aria-label="Select star rating">
+            <button type="button" class="star-btn" data-star="1" aria-label="1 star">☆</button>
+            <button type="button" class="star-btn" data-star="2" aria-label="2 stars">☆</button>
+            <button type="button" class="star-btn" data-star="3" aria-label="3 stars">☆</button>
+            <button type="button" class="star-btn" data-star="4" aria-label="4 stars">☆</button>
+            <button type="button" class="star-btn" data-star="5" aria-label="5 stars">☆</button>
+          </div>
+
+          <p id="selected-rating-text" class="selected-rating-text">Select a rating above</p>
+          <p id="user-saved-rating" class="user-saved-rating hidden"></p>
+
+          <button id="submit-rating-btn" class="btn btn-primary give-rating-btn" disabled>
+            ⭐ Give Rating
+          </button>
+          <p id="rating-thank-you" class="rating-thank-you hidden">Thanks for rating! 🎉</p>
+        </section>
+      </article>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-container">
+      <div class="footer-col footer-brand">
+        <a href="index.html" class="brand-logo" style="text-decoration:none;">
+          <span class="badge-emoji">🍔</span> Restaurant Finder
+        </a>
+        <p class="footer-tagline">
+          Good food is just a search away. Find curated local spots tailored to your mood, budget, and cravings.
+        </p>
+      </div>
+      <div class="footer-col footer-links-grid">
+        <div class="footer-links-group">
+          <h4>Explore</h4>
+          <ul class="footer-links-list">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="index.html#filter-section">Find Your Vibe</a></li>
+            <li><a href="explore-restaurants.html">Restaurants</a></li>
+          </ul>
+        </div>
+        <div class="footer-links-group">
+          <h4>Connect</h4>
+          <ul class="footer-links-list">
+            <li><a href="#">About Us</a></li>
+            <li><a href="#">Contact</a></li>
+            <li><a href="#">Foodie Blog</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-col footer-social-col">
+        <h4>Follow Us</h4>
+        <div class="footer-social-icons">
+          <a href="#" class="social-icon-btn" aria-label="Facebook">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+            </svg>
+          </a>
+          <a href="#" class="social-icon-btn" aria-label="Instagram">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 Restaurant Finder. Good food is just a search away. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/details.js"></script>
+</body>
+</html>

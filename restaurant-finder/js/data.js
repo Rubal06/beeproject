@@ -25,7 +25,20 @@ const restaurantData = [
       lng: -74.0060,
       address: "124 Sunset Boulevard, Downtown"
     },
-    tags: ["Tacos", "Spicy", "Outdoor Seating"]
+    tags: ["Tacos", "Spicy", "Outdoor Seating"],
+    /* Restaurant Details — manually created demo menu & reviews */
+    menu: [
+      { name: "Carnitas Street Tacos (3)", price: 14 },
+      { name: "Spicy Al Pastor Bowl", price: 16 },
+      { name: "Loaded Nachos Supreme", price: 18 },
+      { name: "Fresh Guacamole & Chips", price: 10 },
+      { name: "Horchata", price: 5 }
+    ],
+    reviews: [
+      { user: "Marco", rating: 5, comment: "Best tacos in town! The salsa verde is absolutely fire." },
+      { user: "Priya", rating: 4, comment: "Great vibe and generous portions. A bit loud on weekends though." },
+      { user: "Jake", rating: 5, comment: "Late-night spot that never disappoints. Al pastor is a must-try!" }
+    ]
   },
   {
     id: 2,
@@ -44,7 +57,19 @@ const restaurantData = [
       lng: -74.0010,
       address: "45 Zen Garden Way, East Village"
     },
-    tags: ["Matcha", "Pancakes", "Cozy Vibes"]
+    tags: ["Matcha", "Pancakes", "Cozy Vibes"],
+    menu: [
+      { name: "Ceremonial Matcha Latte", price: 8 },
+      { name: "Soufflé Pancake Stack", price: 14 },
+      { name: "Strawberry Mochi Parfait", price: 12 },
+      { name: "Hojicha Cold Brew", price: 7 },
+      { name: "Matcha Tiramisu", price: 10 }
+    ],
+    reviews: [
+      { user: "Ananya", rating: 5, comment: "So peaceful and the matcha is top-tier quality." },
+      { user: "Chris", rating: 4, comment: "Perfect study spot. Pancakes are fluffy heaven." },
+      { user: "Yuki", rating: 5, comment: "Authentic Japanese desserts — reminds me of home." }
+    ]
   },
   {
     id: 3,
@@ -63,7 +88,19 @@ const restaurantData = [
       lng: -73.9950,
       address: "88 Neon Highway, Soho"
     },
-    tags: ["Smash Burgers", "Truffle Fries", "Craft Beer"]
+    tags: ["Smash Burgers", "Truffle Fries", "Craft Beer"],
+    menu: [
+      { name: "Double Smash Royale", price: 18 },
+      { name: "Truffle Parmesan Fries", price: 12 },
+      { name: "Buffalo Wings (8pc)", price: 14 },
+      { name: "Craft IPA Pint", price: 8 },
+      { name: "Neon Milkshake (Vanilla)", price: 9 }
+    ],
+    reviews: [
+      { user: "Tyler", rating: 5, comment: "Game day perfection! Burgers are juicy and fries are insane." },
+      { user: "Sam", rating: 4, comment: "Loud and fun — exactly what you want for a party vibe." },
+      { user: "Rahul", rating: 5, comment: "The truffle fries alone are worth the visit. Great beer selection too." }
+    ]
   },
   {
     id: 4,
@@ -82,7 +119,19 @@ const restaurantData = [
       lng: -73.9980,
       address: "12 Little Italy Lane, Historic Center"
     },
-    tags: ["Handmade Pasta", "Wine Bar", "Candlelight"]
+    tags: ["Handmade Pasta", "Wine Bar", "Candlelight"],
+    menu: [
+      { name: "Tagliatelle al Ragù", price: 28 },
+      { name: "Margherita Wood-Fired Pizza", price: 22 },
+      { name: "Tiramisu Classico", price: 12 },
+      { name: "Burrata & Heirloom Tomato", price: 18 },
+      { name: "House Chianti (Glass)", price: 14 }
+    ],
+    reviews: [
+      { user: "Elena", rating: 5, comment: "Romantic candlelit dinner — pasta was handmade perfection." },
+      { user: "David", rating: 5, comment: "Best date night spot in the city. Wine list is excellent." },
+      { user: "Meera", rating: 4, comment: "Beautiful ambience. Reservations recommended on weekends." }
+    ]
   },
   {
     id: 5,
@@ -101,7 +150,19 @@ const restaurantData = [
       lng: -74.0080,
       address: "302 Chinatown Arcade, Market District"
     },
-    tags: ["Ramen", "Dumplings", "Quick Bite"]
+    tags: ["Ramen", "Dumplings", "Quick Bite"],
+    menu: [
+      { name: "Spicy Dan Dan Noodles", price: 13 },
+      { name: "Pork & Chive Dumplings (8)", price: 10 },
+      { name: "Wok-Fried Chow Mein", price: 12 },
+      { name: "Classic Bubble Tea", price: 6 },
+      { name: "Sichuan Hot & Sour Soup", price: 8 }
+    ],
+    reviews: [
+      { user: "Wei", rating: 5, comment: "In and out in 5 minutes — noodles still piping hot and delicious!" },
+      { user: "Alex", rating: 4, comment: "Great value for money. Dumplings are crispy and flavorful." },
+      { user: "Sara", rating: 4, comment: "Quick lunch spot near the market. Dan dan noodles hit the spot." }
+    ]
   },
   {
     id: 6,
@@ -120,7 +181,19 @@ const restaurantData = [
       lng: -74.0120,
       address: "1 Financial Plaza, Wall Street"
     },
-    tags: ["Wagyu", "Cocktails", "Luxury"]
+    tags: ["Wagyu", "Cocktails", "Luxury"],
+    menu: [
+      { name: "Dry-Aged Ribeye (12oz)", price: 68 },
+      { name: "Wagyu Tartare", price: 42 },
+      { name: "Lobster Bisque", price: 24 },
+      { name: "Truffle Mac & Cheese", price: 22 },
+      { name: "Old Fashioned (Signature)", price: 18 }
+    ],
+    reviews: [
+      { user: "James", rating: 5, comment: "White-glove service and the Wagyu melts in your mouth." },
+      { user: "Victoria", rating: 5, comment: "Splurge-worthy fine dining. Every course was impeccable." },
+      { user: "Arjun", rating: 4, comment: "Pricey but unforgettable. Perfect for special occasions." }
+    ]
   },
   {
     id: 7,
@@ -139,7 +212,19 @@ const restaurantData = [
       lng: -73.9890,
       address: "77 Spice Market Row, Midtown"
     },
-    tags: ["Curry", "Biryani", "Flavor Bomb"]
+    tags: ["Curry", "Biryani", "Flavor Bomb"],
+    menu: [
+      { name: "Butter Chicken", price: 16 },
+      { name: "Paneer Tikka", price: 14 },
+      { name: "Garlic Naan", price: 4 },
+      { name: "Chicken Biryani", price: 15 },
+      { name: "Pani Puri (6pc)", price: 8 }
+    ],
+    reviews: [
+      { user: "Rahul", rating: 5, comment: "Amazing food and great spice levels — feels like Delhi street food!" },
+      { user: "Ananya", rating: 4, comment: "Good food and reasonable prices. Naan is always fresh." },
+      { user: "Omar", rating: 5, comment: "Best butter chicken in the neighborhood. Pani puri is explosive!" }
+    ]
   },
   {
     id: 8,
@@ -158,7 +243,19 @@ const restaurantData = [
       lng: -74.0040,
       address: "500 Marina View Pier, Waterfront"
     },
-    tags: ["Omakase", "Sashimi", "Sake Bar"]
+    tags: ["Omakase", "Sashimi", "Sake Bar"],
+    menu: [
+      { name: "Chef's Omakase (12pc)", price: 55 },
+      { name: "Salmon Sashimi Trio", price: 22 },
+      { name: "Dragon Roll", price: 18 },
+      { name: "Miso Black Cod", price: 32 },
+      { name: "Premium Sake Flight", price: 28 }
+    ],
+    reviews: [
+      { user: "Kenji", rating: 5, comment: "Omakase experience rivals top Tokyo spots. Fish is incredibly fresh." },
+      { user: "Lisa", rating: 5, comment: "Elegant waterfront setting. Dragon roll is a work of art." },
+      { user: "Tom", rating: 4, comment: "Pricey but the sashimi quality speaks for itself." }
+    ]
   },
   {
     id: 9,
@@ -177,7 +274,19 @@ const restaurantData = [
       lng: -74.0035,
       address: "99 Broadway Corner, Tribeca"
     },
-    tags: ["By The Slice", "Late Night", "Garlic Knots"]
+    tags: ["By The Slice", "Late Night", "Garlic Knots"],
+    menu: [
+      { name: "Pepperoni Slice", price: 5 },
+      { name: "Margherita Whole Pie", price: 18 },
+      { name: "Garlic Knots (6pc)", price: 6 },
+      { name: "BBQ Chicken Slice", price: 6 },
+      { name: "Soda (Can)", price: 2 }
+    ],
+    reviews: [
+      { user: "Nick", rating: 4, comment: "Classic NYC slice — crispy, greasy, and perfect at 2 AM." },
+      { user: "Jess", rating: 5, comment: "Garlic knots dripping in herb butter. Can't stop coming back!" },
+      { user: "Dev", rating: 4, comment: "Quick, cheap, and hits the spot every time." }
+    ]
   },
   {
     id: 10,
@@ -196,6 +305,35 @@ const restaurantData = [
       lng: -74.0075,
       address: "15 Morning Light Way, Greenwich"
     },
-    tags: ["Brunch", "Mimosas", "Pancakes"]
+    tags: ["Brunch", "Mimosas", "Pancakes"],
+    menu: [
+      { name: "Avocado Toast & Poached Eggs", price: 14 },
+      { name: "Berry French Toast Stack", price: 13 },
+      { name: "Classic Eggs Benedict", price: 15 },
+      { name: "Fresh Mimosa", price: 10 },
+      { name: "Side of Maple Bacon", price: 6 }
+    ],
+    reviews: [
+      { user: "Emma", rating: 5, comment: "Best brunch in Greenwich! Mimosas are dangerously good." },
+      { user: "Ryan", rating: 4, comment: "Cozy Sunday morning vibes. French toast is a must-order." },
+      { user: "Nina", rating: 5, comment: "Instagram-worthy plates and genuinely delicious food." }
+    ]
   }
 ];
+
+/* ==========================================================================
+   Restaurant Details Helpers
+   Used by explore-restaurants.html to look up a restaurant by ID from the URL
+   ========================================================================== */
+
+/**
+ * Finds a single restaurant object by its numeric ID
+ * @param {number|string} id - restaurant id from URL query param
+ * @returns {object|undefined}
+ */
+function getRestaurantById(id) {
+  const numericId = Number(id);
+  return restaurantData.find(function (restaurant) {
+    return restaurant.id === numericId;
+  });
+}

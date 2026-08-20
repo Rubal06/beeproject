@@ -147,6 +147,11 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: var(--shadow-badge);
 }
 
+/* ==========================================================================
+   1. HERO BANNER SECTION
+   Full-width section, roughly full viewport height (min-height: 90vh)
+   Food photography background image with warm fallback
+   ========================================================================== */
 .hero-banner {
   position: relative;
   min-height: 90vh;
@@ -182,6 +187,7 @@ h1, h2, h3, h4, h5, h6 {
   position: relative;
   z-index: 10;
   width: 100%;
+  max-width: 1200px;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -1103,5 +1109,481 @@ h1, h2, h3, h4, h5, h6 {
   .nav-links {
     flex-wrap: wrap;
     justify-content: center;
+  }
+}
+
+/* ==========================================================================
+   6. RESTAURANT DETAILS PAGE
+   Dedicated page for menu, reviews, and user ratings (no backend)
+   ========================================================================== */
+
+.details-page-body {
+  background-color: var(--bg-main);
+}
+
+.details-topbar {
+  background: var(--color-picnic-green);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: var(--border-thick);
+}
+
+.details-navbar {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.details-main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--spacing-lg) var(--spacing-md) var(--spacing-xl);
+}
+
+.details-back-link {
+  display: inline-block;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: none;
+  margin-bottom: var(--spacing-md);
+  transition: var(--transition-fast);
+}
+
+.details-back-link:hover {
+  color: var(--accent-orange);
+  transform: translateX(-4px);
+}
+
+.details-state-msg {
+  text-align: center;
+  padding: var(--spacing-xl);
+  background: white;
+  border: var(--border-thick);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.details-card {
+  background: white;
+  border: var(--border-thick);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-hover);
+  overflow: hidden;
+}
+
+.details-hero {
+  text-align: center;
+  padding: var(--spacing-lg) var(--spacing-md);
+  background: var(--bg-secondary);
+  border-bottom: var(--border-thin);
+}
+
+.details-emoji {
+  font-size: 3.5rem;
+  margin-bottom: var(--spacing-xs);
+}
+
+.details-title {
+  font-size: 2rem;
+  margin-bottom: 6px;
+}
+
+.details-meta {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 1.05rem;
+  margin-bottom: var(--spacing-sm);
+}
+
+.details-rating-badge {
+  display: inline-block;
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  font-weight: 700;
+  background: var(--accent-yellow);
+  padding: 6px 16px;
+  border-radius: var(--radius-full);
+  border: var(--border-thin);
+  box-shadow: var(--shadow-badge);
+}
+
+.details-section {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid #e8e0d4;
+}
+
+.details-section:last-child {
+  border-bottom: none;
+}
+
+.details-section-title {
+  font-size: 1.4rem;
+  margin-bottom: var(--spacing-sm);
+  color: var(--text-dark);
+}
+
+/* Menu list */
+.details-menu-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.details-menu-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--bg-main);
+  border-radius: var(--radius-sm);
+  border: var(--border-thin);
+  font-weight: 600;
+}
+
+.menu-item-name {
+  flex: 1;
+  padding-right: var(--spacing-sm);
+}
+
+.menu-item-price {
+  font-family: var(--font-heading);
+  color: var(--accent-orange);
+  white-space: nowrap;
+}
+
+/* Review cards */
+.details-reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.details-review-card {
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+  border: var(--border-thin);
+}
+
+.review-stars {
+  font-size: 1rem;
+  margin-bottom: 4px;
+  letter-spacing: 2px;
+}
+
+.review-comment {
+  font-size: 1rem;
+  line-height: 1.5;
+  font-style: italic;
+  margin-bottom: 4px;
+}
+
+.review-author {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* Star rating picker */
+.details-rating-section {
+  text-align: center;
+}
+
+.details-rating-hint {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  margin-bottom: var(--spacing-sm);
+}
+
+.star-rating-picker {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: var(--spacing-sm);
+}
+
+.star-btn {
+  background: none;
+  border: none;
+  font-size: 2.2rem;
+  cursor: pointer;
+  color: #ccc;
+  transition: var(--transition-fast);
+  padding: 4px;
+  line-height: 1;
+}
+
+.star-btn:hover,
+.star-btn.star-active {
+  color: var(--accent-yellow);
+  transform: scale(1.15);
+  text-shadow: 0 0 8px rgba(244, 211, 94, 0.6);
+}
+
+.selected-rating-text {
+  font-weight: 600;
+  margin-bottom: var(--spacing-xs);
+  min-height: 1.5em;
+}
+
+.user-saved-rating {
+  font-size: 0.95rem;
+  color: var(--bg-card-teal);
+  font-weight: 600;
+  margin-bottom: var(--spacing-sm);
+}
+
+.give-rating-btn {
+  margin-top: var(--spacing-xs);
+}
+
+.give-rating-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: var(--shadow-flat);
+}
+
+.rating-thank-you {
+  margin-top: var(--spacing-sm);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--bg-card-green);
+}
+
+/* Details page responsive */
+@media (max-width: 768px) {
+  .details-topbar {
+    padding: var(--spacing-sm);
+  }
+  .details-main {
+    padding: var(--spacing-md) var(--spacing-sm) var(--spacing-lg);
+  }
+  .details-title {
+    font-size: 1.6rem;
+  }
+  .details-section {
+    padding: var(--spacing-md);
+  }
+  .details-menu-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .star-btn {
+    font-size: 1.8rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .details-navbar {
+    flex-direction: column;
+    gap: 10px;
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+  }
+}
+
+
+
+/* ==========================================================================
+   7. EXPLORE RESTAURANTS — HOME-STYLE CARDS + GLASS DETAILS BACKGROUND
+   Reuses the existing restaurant-card design so teammate styling stays intact.
+   ========================================================================== */
+
+.details-page-body {
+  min-height: 100vh;
+  background:
+    linear-gradient(rgba(253, 251, 247, 0.88), rgba(253, 251, 247, 0.92)),
+    url('../images/hero-banner.jpg') center / cover fixed no-repeat;
+}
+
+.explore-main {
+  width: 100%;
+  padding: var(--spacing-lg) var(--spacing-md) var(--spacing-xl);
+}
+
+.explore-browse-section,
+.explore-detail-section {
+  width: min(1200px, 100%);
+  margin: 0 auto;
+}
+
+.explore-page-header {
+  text-align: center;
+  margin-bottom: var(--spacing-lg);
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 28px rgba(38, 70, 83, 0.12);
+}
+
+.explore-page-title {
+  font-size: clamp(2rem, 5vw, 3rem);
+  margin-bottom: 6px;
+}
+
+.explore-page-subtitle {
+  color: var(--text-muted);
+  font-size: 1.05rem;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* Explore page uses a clean uniform grid so there are no empty gaps between cards.
+   Home page keeps its original scattered layout. */
+.explore-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row;
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+/* Override the Home page's wide/tall card spans only inside Explore. */
+.explore-grid .restaurant-card,
+.explore-grid .restaurant-card.card-wide,
+.explore-grid .restaurant-card.card-tall {
+  grid-column: auto;
+  grid-row: auto;
+  min-height: 300px;
+  height: 100%;
+  transform: none;
+}
+
+/* Uniform placement: remove the playful rotations on the Explore page only. */
+.explore-grid .restaurant-card:nth-child(n) {
+  transform: none;
+}
+
+.explore-grid .restaurant-card:hover {
+  transform: translateY(-4px) scale(1.02) !important;
+}
+
+.explore-grid .card-vibe-tag {
+  margin-left: auto;
+  margin-bottom: 0;
+  color: inherit;
+}
+
+.explore-grid .restaurant-card.has-photo .card-vibe-tag {
+  color: var(--text-light);
+}
+
+.explore-grid .card-detail-btn {
+  position: relative;
+  z-index: 2;
+}
+
+.explore-card-active {
+  outline: 4px solid var(--accent-yellow);
+  outline-offset: 4px;
+}
+
+.explore-detail-section {
+  margin-top: var(--spacing-xl);
+  scroll-margin-top: var(--spacing-md);
+}
+
+.explore-detail-section .details-back-link {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 8px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(38, 70, 83, 0.14);
+}
+
+/* Transparent glass effect requested for the selected restaurant details. */
+.explore-detail-section .details-card {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: rgba(38, 70, 83, 0.78);
+}
+
+.explore-detail-section .details-hero {
+  background: rgba(244, 239, 228, 0.70);
+}
+
+.explore-detail-section .details-section {
+  background: rgba(255, 255, 255, 0.30);
+}
+
+.explore-detail-section .details-menu-item,
+.explore-detail-section .details-review-card {
+  background: rgba(255, 255, 255, 0.66);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Restaurant photo header on the detail card. */
+.details-hero-with-photo {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) 1.2fr;
+  align-items: stretch;
+  padding: 0;
+  text-align: left;
+  overflow: hidden;
+}
+
+.details-photo {
+  min-height: 250px;
+  background-size: cover;
+  background-position: center;
+  border-right: var(--border-thin);
+}
+
+.details-hero-text {
+  padding: var(--spacing-lg);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.details-location {
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: var(--spacing-sm);
+}
+
+@media (max-width: 768px) {
+  .explore-main {
+    padding: var(--spacing-md) var(--spacing-sm) var(--spacing-lg);
+  }
+
+  .explore-page-header {
+    padding: var(--spacing-md);
+  }
+
+  .details-hero-with-photo {
+    grid-template-columns: 1fr;
+  }
+
+  .details-photo {
+    min-height: 220px;
+    border-right: none;
+    border-bottom: var(--border-thin);
+  }
+
+  .details-hero-text {
+    padding: var(--spacing-md);
+    text-align: center;
+  }
+
+  .explore-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .explore-grid .restaurant-card,
+  .explore-grid .restaurant-card.card-wide,
+  .explore-grid .restaurant-card.card-tall {
+    min-height: 280px;
   }
 }

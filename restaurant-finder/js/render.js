@@ -79,10 +79,10 @@ function renderCards(restaurants, onCardClick, favoriteIds = []) {
         <p class="card-desc">${description}</p>
       </div>
       <div class="card-footer">
-        <span class="card-price">$${budget} / meal</span>
-        <button class="btn btn-sm card-detail-btn" style="background: rgba(255,255,255,0.9); color: var(--text-dark);">
+        <span class="card-price">₹${budget} / meal</span>
+        <a href="explore-restaurants.html?id=${id}" class="btn btn-sm card-detail-btn" style="background: rgba(255,255,255,0.9); color: var(--text-dark);" onclick="event.stopPropagation();">
           View Details ✨
-        </button>
+        </a>
       </div>
     `;
 
@@ -160,7 +160,7 @@ function renderRestaurantDetailModal(restaurant) {
 
     <div style="margin-bottom: var(--spacing-md);">
       <p><strong>📍 Address:</strong> ${location ? location.address : 'Downtown'}</p>
-      <p><strong>💵 Budget:</strong> $${budget} per person</p>
+      <p><strong>💵 Budget:</strong> ₹${budget} per person</p>
       <p><strong>⭐ Rating:</strong> ${rating} / 5.0</p>
     </div>
 
@@ -321,7 +321,7 @@ function renderFavoritesDrawer(favoritesList, allRestaurants) {
         <span style="font-size: 1.5rem;">${item.emoji}</span>
         <div>
           <h4 style="font-size: 0.95rem;">${item.name}</h4>
-          <span style="font-size: 0.8rem; color: var(--text-muted);">$${item.budget} • ⭐ ${item.rating}</span>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">₹${item.budget} • ⭐ ${item.rating}</span>
         </div>
       </div>
       <button class="btn btn-sm remove-fav-btn" data-id="${item.id}" style="padding: 2px 8px; background: #ffccd5; color: #c9184a;">&times;</button>
