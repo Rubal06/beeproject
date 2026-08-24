@@ -1,14 +1,3 @@
-/* ==========================================================================
-   js/data.js
-   Topic Coverage:
-   - JavaScript Array of Objects
-   - Clean JSON-style Object Literals
-   - Primitive Data Types (String, Number, Boolean)
-   - Nested Objects (location: { lat, lng, address })
-   - Arrays of Objects for Menu & Reviews
-   - Dual-Role User Data Model (Customers & Restaurant Owners)
-   ========================================================================== */
-
 const restaurantData = [
   {
     id: 1,
@@ -29,7 +18,6 @@ const restaurantData = [
       address: "124 Sunset Boulevard, Downtown"
     },
     tags: ["Tacos", "Spicy", "Outdoor Seating"],
-    /* Restaurant Details — dishes / menu & reviews */
     dishes: [
       { name: "Carnitas Street Tacos (3)", price: 14 },
       { name: "Spicy Al Pastor Bowl", price: 16 },
@@ -403,13 +391,6 @@ const restaurantData = [
   }
 ];
 
-/* ==========================================================================
-   Mock Users Data Model
-   Dual-Role: "customer" vs "owner"
-   NOTE: Plain text passwords are strictly for this mock/demo simulation.
-   In a real application with a backend, passwords must be securely hashed.
-   ========================================================================== */
-
 const mockUsers = [
   {
     name: "Alex Customer",
@@ -485,10 +466,6 @@ const mockUsers = [
   }
 ];
 
-/**
- * Retrieves the list of users from localStorage or initializes from mockUsers
- * @returns {Array}
- */
 function getStoredUsers() {
   const stored = localStorage.getItem("restaurant_users");
   if (stored) {
@@ -498,29 +475,14 @@ function getStoredUsers() {
       return mockUsers;
     }
   }
-  // Initialize storage with mock users
   localStorage.setItem("restaurant_users", JSON.stringify(mockUsers));
   return mockUsers;
 }
 
-/**
- * Persists the users array to localStorage
- * @param {Array} usersArray 
- */
 function saveStoredUsers(usersArray) {
   localStorage.setItem("restaurant_users", JSON.stringify(usersArray));
 }
 
-/* ==========================================================================
-   Restaurant Details Helpers
-   Used by explore-restaurants.html to look up a restaurant by ID from the URL
-   ========================================================================== */
-
-/**
- * Finds a single restaurant object by its numeric ID
- * @param {number|string} id - restaurant id from URL query param
- * @returns {object|undefined}
- */
 function getRestaurantById(id) {
   const numericId = Number(id);
   return restaurantData.find(function (restaurant) {
