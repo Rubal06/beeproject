@@ -4,7 +4,7 @@ const restaurantData = [
     name: "Taco Loco Fiesta",
     cuisine: "Mexican",
     vibe: "spicy",
-    budget: 150,
+    budget: 650,
     rating: 4.8,
     emoji: "🌮",
     ownerEmail: "marco@tacofiesta.com",
@@ -19,18 +19,18 @@ const restaurantData = [
     },
     tags: ["Tacos", "Spicy", "Outdoor Seating"],
     dishes: [
-      { name: "Carnitas Street Tacos (3)", price: 14 },
-      { name: "Spicy Al Pastor Bowl", price: 16 },
-      { name: "Loaded Nachos Supreme", price: 18 },
-      { name: "Fresh Guacamole & Chips", price: 10 },
-      { name: "Horchata", price: 5 }
+      { name: "Carnitas Street Tacos (3)", price: 320 },
+      { name: "Spicy Al Pastor Bowl", price: 380 },
+      { name: "Loaded Nachos Supreme", price: 420 },
+      { name: "Fresh Guacamole & Chips", price: 220 },
+      { name: "Horchata", price: 120 }
     ],
     menu: [
-      { name: "Carnitas Street Tacos (3)", price: 14 },
-      { name: "Spicy Al Pastor Bowl", price: 16 },
-      { name: "Loaded Nachos Supreme", price: 18 },
-      { name: "Fresh Guacamole & Chips", price: 10 },
-      { name: "Horchata", price: 5 }
+      { name: "Carnitas Street Tacos (3)", price: 320 },
+      { name: "Spicy Al Pastor Bowl", price: 380 },
+      { name: "Loaded Nachos Supreme", price: 420 },
+      { name: "Fresh Guacamole & Chips", price: 220 },
+      { name: "Horchata", price: 120 }
     ],
     reviews: [
       { user: "Marco", rating: 5, comment: "Best tacos in town! The salsa verde is absolutely fire." },
@@ -38,12 +38,13 @@ const restaurantData = [
       { user: "Jake", rating: 5, comment: "Late-night spot that never disappoints. Al pastor is a must-try!" }
     ]
   },
+
   {
     id: 2,
     name: "Matcha & Chill Cafe",
     cuisine: "Japanese Dessert & Tea",
     vibe: "chill",
-    budget: 90,
+    budget: 450,
     rating: 4.6,
     emoji: "🍵",
     ownerEmail: "yuki@matchachill.com",
@@ -58,18 +59,18 @@ const restaurantData = [
     },
     tags: ["Matcha", "Pancakes", "Cozy Vibes"],
     dishes: [
-      { name: "Ceremonial Matcha Latte", price: 8 },
-      { name: "Soufflé Pancake Stack", price: 14 },
-      { name: "Strawberry Mochi Parfait", price: 12 },
-      { name: "Hojicha Cold Brew", price: 7 },
-      { name: "Matcha Tiramisu", price: 10 }
+      { name: "Ceremonial Matcha Latte", price: 220 },
+      { name: "Soufflé Pancake Stack", price: 420 },
+      { name: "Strawberry Mochi Parfait", price: 360 },
+      { name: "Hojicha Cold Brew", price: 180 },
+      { name: "Matcha Tiramisu", price: 300 }
     ],
     menu: [
-      { name: "Ceremonial Matcha Latte", price: 8 },
-      { name: "Soufflé Pancake Stack", price: 14 },
-      { name: "Strawberry Mochi Parfait", price: 12 },
-      { name: "Hojicha Cold Brew", price: 7 },
-      { name: "Matcha Tiramisu", price: 10 }
+      { name: "Ceremonial Matcha Latte", price: 220 },
+      { name: "Soufflé Pancake Stack", price: 420 },
+      { name: "Strawberry Mochi Parfait", price: 360 },
+      { name: "Hojicha Cold Brew", price: 180 },
+      { name: "Matcha Tiramisu", price: 300 }
     ],
     reviews: [
       { user: "Ananya", rating: 5, comment: "So peaceful and the matcha is top-tier quality." },
@@ -77,12 +78,13 @@ const restaurantData = [
       { user: "Yuki", rating: 5, comment: "Authentic Japanese desserts — reminds me of home." }
     ]
   },
+
   {
     id: 3,
     name: "Burger Royale & Brews",
     cuisine: "American Comfort",
     vibe: "party",
-    budget: 250,
+    budget: 700,
     rating: 4.7,
     emoji: "🍔",
     ownerEmail: "tyler@burgerroyale.com",
@@ -97,18 +99,18 @@ const restaurantData = [
     },
     tags: ["Smash Burgers", "Truffle Fries", "Craft Beer"],
     dishes: [
-      { name: "Double Smash Royale", price: 18 },
-      { name: "Truffle Parmesan Fries", price: 12 },
-      { name: "Buffalo Wings (8pc)", price: 14 },
-      { name: "Craft IPA Pint", price: 8 },
-      { name: "Neon Milkshake (Vanilla)", price: 9 }
+      { name: "Double Smash Royale", price: 450 },
+      { name: "Truffle Parmesan Fries", price: 320 },
+      { name: "Buffalo Wings (8pc)", price: 380 },
+      { name: "Craft IPA Pint", price: 220 },
+      { name: "Neon Milkshake (Vanilla)", price: 250 }
     ],
     menu: [
-      { name: "Double Smash Royale", price: 18 },
-      { name: "Truffle Parmesan Fries", price: 12 },
-      { name: "Buffalo Wings (8pc)", price: 14 },
-      { name: "Craft IPA Pint", price: 8 },
-      { name: "Neon Milkshake (Vanilla)", price: 9 }
+      { name: "Double Smash Royale", price: 450 },
+      { name: "Truffle Parmesan Fries", price: 320 },
+      { name: "Buffalo Wings (8pc)", price: 380 },
+      { name: "Craft IPA Pint", price: 220 },
+      { name: "Neon Milkshake (Vanilla)", price: 250 }
     ],
     reviews: [
       { user: "Tyler", rating: 5, comment: "Game day perfection! Burgers are juicy and fries are insane." },
@@ -116,12 +118,13 @@ const restaurantData = [
       { user: "Rahul", rating: 5, comment: "The truffle fries alone are worth the visit. Great beer selection too." }
     ]
   },
+
   {
     id: 4,
     name: "Trattoria Bella Notte",
     cuisine: "Italian",
     vibe: "romantic",
-    budget: 450,
+    budget: 1400,
     rating: 4.9,
     emoji: "🍝",
     ownerEmail: "bella@trattoria.com",
@@ -136,18 +139,18 @@ const restaurantData = [
     },
     tags: ["Handmade Pasta", "Wine Bar", "Candlelight"],
     dishes: [
-      { name: "Tagliatelle al Ragù", price: 28 },
-      { name: "Margherita Wood-Fired Pizza", price: 22 },
-      { name: "Tiramisu Classico", price: 12 },
-      { name: "Burrata & Heirloom Tomato", price: 18 },
-      { name: "House Chianti (Glass)", price: 14 }
+      { name: "Tagliatelle al Ragù", price: 850 },
+      { name: "Margherita Wood-Fired Pizza", price: 650 },
+      { name: "Tiramisu Classico", price: 350 },
+      { name: "Burrata & Heirloom Tomato", price: 550 },
+      { name: "House Chianti (Glass)", price: 450 }
     ],
     menu: [
-      { name: "Tagliatelle al Ragù", price: 28 },
-      { name: "Margherita Wood-Fired Pizza", price: 22 },
-      { name: "Tiramisu Classico", price: 12 },
-      { name: "Burrata & Heirloom Tomato", price: 18 },
-      { name: "House Chianti (Glass)", price: 14 }
+      { name: "Tagliatelle al Ragù", price: 850 },
+      { name: "Margherita Wood-Fired Pizza", price: 650 },
+      { name: "Tiramisu Classico", price: 350 },
+      { name: "Burrata & Heirloom Tomato", price: 550 },
+      { name: "House Chianti (Glass)", price: 450 }
     ],
     reviews: [
       { user: "Elena", rating: 5, comment: "Romantic candlelit dinner — pasta was handmade perfection." },
@@ -155,12 +158,13 @@ const restaurantData = [
       { user: "Meera", rating: 4, comment: "Beautiful ambience. Reservations recommended on weekends." }
     ]
   },
+
   {
     id: 5,
     name: "Golden Wok Noodle Lab",
     cuisine: "Chinese / Asian Street Food",
     vibe: "quick",
-    budget: 120,
+    budget: 500,
     rating: 4.5,
     emoji: "🍜",
     ownerEmail: "wei@goldenwok.com",
@@ -175,18 +179,18 @@ const restaurantData = [
     },
     tags: ["Ramen", "Dumplings", "Quick Bite"],
     dishes: [
-      { name: "Spicy Dan Dan Noodles", price: 13 },
-      { name: "Pork & Chive Dumplings (8)", price: 10 },
-      { name: "Wok-Fried Chow Mein", price: 12 },
-      { name: "Classic Bubble Tea", price: 6 },
-      { name: "Sichuan Hot & Sour Soup", price: 8 }
+      { name: "Spicy Dan Dan Noodles", price: 350 },
+      { name: "Pork & Chive Dumplings (8)", price: 280 },
+      { name: "Wok-Fried Chow Mein", price: 320 },
+      { name: "Classic Bubble Tea", price: 180 },
+      { name: "Sichuan Hot & Sour Soup", price: 220 }
     ],
     menu: [
-      { name: "Spicy Dan Dan Noodles", price: 13 },
-      { name: "Pork & Chive Dumplings (8)", price: 10 },
-      { name: "Wok-Fried Chow Mein", price: 12 },
-      { name: "Classic Bubble Tea", price: 6 },
-      { name: "Sichuan Hot & Sour Soup", price: 8 }
+      { name: "Spicy Dan Dan Noodles", price: 350 },
+      { name: "Pork & Chive Dumplings (8)", price: 280 },
+      { name: "Wok-Fried Chow Mein", price: 320 },
+      { name: "Classic Bubble Tea", price: 180 },
+      { name: "Sichuan Hot & Sour Soup", price: 220 }
     ],
     reviews: [
       { user: "Wei", rating: 5, comment: "In and out in 5 minutes — noodles still piping hot and delicious!" },
@@ -194,12 +198,13 @@ const restaurantData = [
       { user: "Sara", rating: 4, comment: "Quick lunch spot near the market. Dan dan noodles hit the spot." }
     ]
   },
+
   {
     id: 6,
     name: "The Velvet Steakhouse",
     cuisine: "Fine Dining Steakhouse",
     vibe: "fancy",
-    budget: 850,
+    budget: 3000,
     rating: 4.9,
     emoji: "🥩",
     ownerEmail: "james@velvetsteak.com",
@@ -214,18 +219,18 @@ const restaurantData = [
     },
     tags: ["Wagyu", "Cocktails", "Luxury"],
     dishes: [
-      { name: "Dry-Aged Ribeye (12oz)", price: 68 },
-      { name: "Wagyu Tartare", price: 42 },
-      { name: "Lobster Bisque", price: 24 },
-      { name: "Truffle Mac & Cheese", price: 22 },
-      { name: "Old Fashioned (Signature)", price: 18 }
+      { name: "Dry-Aged Ribeye (12oz)", price: 3200 },
+      { name: "Wagyu Tartare", price: 2200 },
+      { name: "Lobster Bisque", price: 1400 },
+      { name: "Truffle Mac & Cheese", price: 1200 },
+      { name: "Old Fashioned (Signature)", price: 900 }
     ],
     menu: [
-      { name: "Dry-Aged Ribeye (12oz)", price: 68 },
-      { name: "Wagyu Tartare", price: 42 },
-      { name: "Lobster Bisque", price: 24 },
-      { name: "Truffle Mac & Cheese", price: 22 },
-      { name: "Old Fashioned (Signature)", price: 18 }
+      { name: "Dry-Aged Ribeye (12oz)", price: 3200 },
+      { name: "Wagyu Tartare", price: 2200 },
+      { name: "Lobster Bisque", price: 1400 },
+      { name: "Truffle Mac & Cheese", price: 1200 },
+      { name: "Old Fashioned (Signature)", price: 900 }
     ],
     reviews: [
       { user: "James", rating: 5, comment: "White-glove service and the Wagyu melts in your mouth." },
@@ -233,12 +238,13 @@ const restaurantData = [
       { user: "Arjun", rating: 4, comment: "Pricey but unforgettable. Perfect for special occasions." }
     ]
   },
+
   {
     id: 7,
     name: "Curry Blossom Express",
     cuisine: "Indian Street Food",
     vibe: "spicy",
-    budget: 180,
+    budget: 550,
     rating: 4.6,
     emoji: "🍛",
     ownerEmail: "rahul@curryblossom.com",
@@ -253,18 +259,18 @@ const restaurantData = [
     },
     tags: ["Curry", "Biryani", "Flavor Bomb"],
     dishes: [
-      { name: "Butter Chicken", price: 16 },
-      { name: "Paneer Tikka", price: 14 },
-      { name: "Garlic Naan", price: 4 },
-      { name: "Chicken Biryani", price: 15 },
-      { name: "Pani Puri (6pc)", price: 8 }
+      { name: "Butter Chicken", price: 450 },
+      { name: "Paneer Tikka", price: 400 },
+      { name: "Garlic Naan", price: 140 },
+      { name: "Chicken Biryani", price: 420 },
+      { name: "Pani Puri (6pc)", price: 180 }
     ],
     menu: [
-      { name: "Butter Chicken", price: 16 },
-      { name: "Paneer Tikka", price: 14 },
-      { name: "Garlic Naan", price: 4 },
-      { name: "Chicken Biryani", price: 15 },
-      { name: "Pani Puri (6pc)", price: 8 }
+      { name: "Butter Chicken", price: 450 },
+      { name: "Paneer Tikka", price: 400 },
+      { name: "Garlic Naan", price: 140 },
+      { name: "Chicken Biryani", price: 420 },
+      { name: "Pani Puri (6pc)", price: 180 }
     ],
     reviews: [
       { user: "Rahul", rating: 5, comment: "Amazing food and great spice levels — feels like Delhi street food!" },
@@ -272,12 +278,13 @@ const restaurantData = [
       { user: "Omar", rating: 5, comment: "Best butter chicken in the neighborhood. Pani puri is explosive!" }
     ]
   },
+
   {
     id: 8,
     name: "Oceanic Sushi & Raw Bar",
     cuisine: "Japanese Sushi",
     vibe: "fancy",
-    budget: 600,
+    budget: 2200,
     rating: 4.8,
     emoji: "🍣",
     ownerEmail: "kenji@oceanicsushi.com",
@@ -292,18 +299,18 @@ const restaurantData = [
     },
     tags: ["Omakase", "Sashimi", "Sake Bar"],
     dishes: [
-      { name: "Chef's Omakase (12pc)", price: 55 },
-      { name: "Salmon Sashimi Trio", price: 22 },
-      { name: "Dragon Roll", price: 18 },
-      { name: "Miso Black Cod", price: 32 },
-      { name: "Premium Sake Flight", price: 28 }
+      { name: "Chef's Omakase (12pc)", price: 2200 },
+      { name: "Salmon Sashimi Trio", price: 950 },
+      { name: "Dragon Roll", price: 800 },
+      { name: "Miso Black Cod", price: 1400 },
+      { name: "Premium Sake Flight", price: 1200 }
     ],
     menu: [
-      { name: "Chef's Omakase (12pc)", price: 55 },
-      { name: "Salmon Sashimi Trio", price: 22 },
-      { name: "Dragon Roll", price: 18 },
-      { name: "Miso Black Cod", price: 32 },
-      { name: "Premium Sake Flight", price: 28 }
+      { name: "Chef's Omakase (12pc)", price: 2200 },
+      { name: "Salmon Sashimi Trio", price: 950 },
+      { name: "Dragon Roll", price: 800 },
+      { name: "Miso Black Cod", price: 1400 },
+      { name: "Premium Sake Flight", price: 1200 }
     ],
     reviews: [
       { user: "Kenji", rating: 5, comment: "Omakase experience rivals top Tokyo spots. Fish is incredibly fresh." },
@@ -311,12 +318,13 @@ const restaurantData = [
       { user: "Tom", rating: 4, comment: "Pricey but the sashimi quality speaks for itself." }
     ]
   },
+
   {
     id: 9,
     name: "Slice Oasis Pizza",
     cuisine: "NYC Pizza",
     vibe: "quick",
-    budget: 60,
+    budget: 350,
     rating: 4.4,
     emoji: "🍕",
     ownerEmail: "nick@sliceoasis.com",
@@ -331,18 +339,18 @@ const restaurantData = [
     },
     tags: ["By The Slice", "Late Night", "Garlic Knots"],
     dishes: [
-      { name: "Pepperoni Slice", price: 5 },
-      { name: "Margherita Whole Pie", price: 18 },
-      { name: "Garlic Knots (6pc)", price: 6 },
-      { name: "BBQ Chicken Slice", price: 6 },
-      { name: "Soda (Can)", price: 2 }
+      { name: "Pepperoni Slice", price: 180 },
+      { name: "Margherita Whole Pie", price: 550 },
+      { name: "Garlic Knots (6pc)", price: 220 },
+      { name: "BBQ Chicken Slice", price: 240 },
+      { name: "Soda (Can)", price: 100 }
     ],
     menu: [
-      { name: "Pepperoni Slice", price: 5 },
-      { name: "Margherita Whole Pie", price: 18 },
-      { name: "Garlic Knots (6pc)", price: 6 },
-      { name: "BBQ Chicken Slice", price: 6 },
-      { name: "Soda (Can)", price: 2 }
+      { name: "Pepperoni Slice", price: 180 },
+      { name: "Margherita Whole Pie", price: 550 },
+      { name: "Garlic Knots (6pc)", price: 220 },
+      { name: "BBQ Chicken Slice", price: 240 },
+      { name: "Soda (Can)", price: 100 }
     ],
     reviews: [
       { user: "Nick", rating: 4, comment: "Classic NYC slice — crispy, greasy, and perfect at 2 AM." },
@@ -350,12 +358,13 @@ const restaurantData = [
       { user: "Dev", rating: 4, comment: "Quick, cheap, and hits the spot every time." }
     ]
   },
+
   {
     id: 10,
     name: "Sunnyside Breakfast Club",
     cuisine: "Brunch & Bakery",
     vibe: "chill",
-    budget: 140,
+    budget: 600,
     rating: 4.7,
     emoji: "🥞",
     ownerEmail: "emma@sunnyside.com",
@@ -370,18 +379,18 @@ const restaurantData = [
     },
     tags: ["Brunch", "Mimosas", "Pancakes"],
     dishes: [
-      { name: "Avocado Toast & Poached Eggs", price: 14 },
-      { name: "Berry French Toast Stack", price: 13 },
-      { name: "Classic Eggs Benedict", price: 15 },
-      { name: "Fresh Mimosa", price: 10 },
-      { name: "Side of Maple Bacon", price: 6 }
+      { name: "Avocado Toast & Poached Eggs", price: 420 },
+      { name: "Berry French Toast Stack", price: 380 },
+      { name: "Classic Eggs Benedict", price: 450 },
+      { name: "Fresh Mimosa", price: 300 },
+      { name: "Side of Maple Bacon", price: 180 }
     ],
     menu: [
-      { name: "Avocado Toast & Poached Eggs", price: 14 },
-      { name: "Berry French Toast Stack", price: 13 },
-      { name: "Classic Eggs Benedict", price: 15 },
-      { name: "Fresh Mimosa", price: 10 },
-      { name: "Side of Maple Bacon", price: 6 }
+      { name: "Avocado Toast & Poached Eggs", price: 420 },
+      { name: "Berry French Toast Stack", price: 380 },
+      { name: "Classic Eggs Benedict", price: 450 },
+      { name: "Fresh Mimosa", price: 300 },
+      { name: "Side of Maple Bacon", price: 180 }
     ],
     reviews: [
       { user: "Emma", rating: 5, comment: "Best brunch in Greenwich! Mimosas are dangerously good." },
@@ -468,6 +477,7 @@ const mockUsers = [
 
 function getStoredUsers() {
   const stored = localStorage.getItem("restaurant_users");
+
   if (stored) {
     try {
       return JSON.parse(stored);
@@ -475,18 +485,26 @@ function getStoredUsers() {
       return mockUsers;
     }
   }
-  localStorage.setItem("restaurant_users", JSON.stringify(mockUsers));
+
+  localStorage.setItem(
+    "restaurant_users",
+    JSON.stringify(mockUsers)
+  );
+
   return mockUsers;
 }
 
 function saveStoredUsers(usersArray) {
-  localStorage.setItem("restaurant_users", JSON.stringify(usersArray));
+  localStorage.setItem(
+    "restaurant_users",
+    JSON.stringify(usersArray)
+  );
 }
 
 function getRestaurantById(id) {
   const numericId = Number(id);
+
   return restaurantData.find(function (restaurant) {
     return restaurant.id === numericId;
   });
 }
-
