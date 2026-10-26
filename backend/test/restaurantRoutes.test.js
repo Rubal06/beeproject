@@ -5,7 +5,8 @@ const { test } = require("node:test");
 const app = require("../src/app");
 const Restaurant = require("../src/models/Restaurant");
 const User = require("../src/models/User");
-const { connectToDatabase, sanitizeConnectionError } = require("../src/config/database");
+const { connectToDatabase, sanitizeConnectionError, describeMongoConnection, getDatabaseTargetInfo } = require("../src/config/database");
+const { repairMisnamedOwnerIdFields, describeOwnerIdFieldRepair } = require("../src/lib/ownerIdFieldRepair");
 
 test("Restaurant schema exposes Mongo IDs as id without _id", function () {
   const document = new Restaurant({
@@ -58,6 +59,52 @@ test("MongoDB diagnostics redact URI and username/password credentials", functio
   assert.match(sanitized, /Authentication failed/);
   assert.doesNotMatch(sanitized, /course-user|secret|cluster\.example\.test|mongodb\+srv/i);
   assert.match(sanitized, /REDACTED/);
+
+  const description = describeMongoConnection("mongodb+srv://course-user:secret%40password@cluster.example.test/test");
+  assert.equal(description, "Connected to remote MongoDB database 'test'.");
+  assert.doesNotMatch(description, /course-user|secret%40password|mongodb\+srv/i);
+  assert.deepEqual(getDatabaseTargetInfo(uri), { databaseName: "app", targetType: "remote" });
+});
+
+test("repairs lowercase ownerid field name without logging credentials", async function () {
+  const aliceId = new mongoose.Types.ObjectId("6adf6c38626ea015816fa486");
+  const documents = [
+    { _id: new mongoose.Types.ObjectId("6adf003d391d8fa6218b4661"), name: "Golden Wok Noodle Lab", ownerid: aliceId },
+    { _id: new mongoose.Types.ObjectId(), name: "Already Linked Cafe", ownerId: aliceId, ownerid: aliceId }
+  ];
+
+  const connection = {
+    collection: function (name) {
+      assert.equal(name, "restaurants");
+      return {
+        updateMany: async function (filter, update) {
+          let modifiedCount = 0;
+          documents.forEach(function (document) {
+            const hasLower = Object.prototype.hasOwnProperty.call(document, "ownerid");
+            const hasCanonical = Object.prototype.hasOwnProperty.call(document, "ownerId");
+            if (update.$rename && filter.ownerid && filter.ownerId && hasLower && !hasCanonical) {
+              document.ownerId = document.ownerid;
+              delete document.ownerid;
+              modifiedCount += 1;
+            } else if (update.$unset && filter.ownerid && hasLower) {
+              delete document.ownerid;
+              modifiedCount += 1;
+            }
+          });
+          return { modifiedCount: modifiedCount };
+        }
+      };
+    }
+  };
+
+  const result = await repairMisnamedOwnerIdFields(connection);
+  assert.equal(result.renamed, 1);
+  assert.equal(result.leftoverRemoved, 1);
+  assert.equal(documents[0].ownerId.toString(), aliceId.toString());
+  assert.equal(Object.hasOwn(documents[0], "ownerid"), false);
+  assert.equal(Object.hasOwn(documents[1], "ownerid"), false);
+  assert.equal(describeOwnerIdFieldRepair(result), "Normalized restaurant ownerId field name on 1 document(s).");
+  assert.equal(describeOwnerIdFieldRepair({ renamed: 0 }), null);
 });
 
 const initialRecords = [
@@ -79,6 +126,25 @@ const initialRecords = [
     dishes: [{ name: "Garden Thali", price: 420 }],
     menu: [{ name: "Garden Thali", price: 420 }],
     reviews: [{ user: "Avery", rating: 5, comment: "Fresh ingredients and a relaxed atmosphere." }]
+  },
+  {
+    _id: "6adf003d391d8fa6218b4661",
+    name: "Golden Wok Noodle Lab",
+    cuisine: "Chinese / Asian Street Food",
+    vibe: "quick",
+    budget: 500,
+    rating: 4.5,
+    emoji: "🍜",
+    ownerEmail: "alice@goldenwok.com",
+    image: "",
+    colorClass: "card-green",
+    sizeClass: "card-standard",
+    description: "Sizzling wok-tossed noodles.",
+    location: { lat: 40.728, lng: -74.008, address: "302 Chinatown Arcade, Market District" },
+    tags: ["Noodles"],
+    dishes: [{ name: "Spicy Dan Dan Noodles", price: 350 }],
+    menu: [{ name: "Spicy Dan Dan Noodles", price: 350 }],
+    reviews: [{ user: "Wei", rating: 5, comment: "Fast and hot." }]
   },
   {
     _id: "bbbbbbbbbbbbbbbbbbbbbbbb",
@@ -224,6 +290,9 @@ function installModelMock() {
     if (record.name === "Sample Garden Kitchen") {
       copiedRecord.ownerId = new mongoose.Types.ObjectId("cccccccccccccccccccccccc");
     }
+    if (record.name === "Golden Wok Noodle Lab") {
+      copiedRecord.ownerId = new mongoose.Types.ObjectId("6adf6c38626ea015816fa486");
+    }
     return copiedRecord;
   });
 
@@ -265,6 +334,12 @@ test("restaurant API works with a mocked Mongoose model", async function (suite)
     email: "owner@example.test",
     role: "owner"
   };
+  const aliceUser = {
+    _id: new mongoose.Types.ObjectId("6adf6c38626ea015816fa486"),
+    name: "Alice",
+    email: "alice@goldenwok.com",
+    role: "owner"
+  };
   const customerUser = {
     _id: new mongoose.Types.ObjectId("dddddddddddddddddddddddd"),
     name: "Catalog Customer",
@@ -272,7 +347,7 @@ test("restaurant API works with a mocked Mongoose model", async function (suite)
     role: "customer"
   };
   User.findById = async function (id) {
-    return [ownerUser, customerUser].find(function (user) { return user._id.toString() === id; }) || null;
+    return [ownerUser, aliceUser, customerUser].find(function (user) { return user._id.toString() === id; }) || null;
   };
   const ownerToken = jwt.sign({}, process.env.JWT_SECRET, {
     subject: ownerUser._id.toString(),
@@ -282,6 +357,12 @@ test("restaurant API works with a mocked Mongoose model", async function (suite)
   });
   const customerToken = jwt.sign({}, process.env.JWT_SECRET, {
     subject: customerUser._id.toString(),
+    issuer: "restaurant-vibe-picker",
+    audience: "restaurant-vibe-picker-api",
+    expiresIn: "1h"
+  });
+  const aliceToken = jwt.sign({}, process.env.JWT_SECRET, {
+    subject: aliceUser._id.toString(),
     issuer: "restaurant-vibe-picker",
     audience: "restaurant-vibe-picker-api",
     expiresIn: "1h"
@@ -314,7 +395,7 @@ test("restaurant API works with a mocked Mongoose model", async function (suite)
       const all = await request("/api/restaurants");
       assert.equal(all.status, 200);
       assert.equal(all.body.success, true);
-      assert.equal(all.body.data.length, 2);
+      assert.equal(all.body.data.length, 3);
       assert.equal(typeof all.body.data[0].id, "string");
       assert.equal(Object.hasOwn(all.body.data[0], "_id"), false);
 
@@ -328,7 +409,10 @@ test("restaurant API works with a mocked Mongoose model", async function (suite)
       assert.deepEqual(vibe.body.data.map(function (item) { return item.name; }), ["Sample Garden Kitchen"]);
 
       const cuisine = await request("/api/restaurants?cuisine=chine");
-      assert.deepEqual(cuisine.body.data.map(function (item) { return item.name; }), ["Sample Ember Noodles"]);
+      assert.deepEqual(cuisine.body.data.map(function (item) { return item.name; }).sort(), [
+        "Golden Wok Noodle Lab",
+        "Sample Ember Noodles"
+      ]);
 
       const combined = await request("/api/restaurants?maxBudget=600&minRating=4.5&search=seasonal");
       assert.deepEqual(combined.body.data.map(function (item) { return item.name; }), ["Sample Garden Kitchen"]);
@@ -343,8 +427,18 @@ test("restaurant API works with a mocked Mongoose model", async function (suite)
       assert.equal(ownerList.status, 200);
       assert.deepEqual(ownerList.body.data.map(function (restaurant) { return restaurant.name; }), ["Sample Garden Kitchen"]);
 
+      const aliceList = await request("/api/restaurants/mine", "GET", undefined, aliceToken);
+      assert.equal(aliceList.status, 200);
+      assert.deepEqual(aliceList.body.data.map(function (restaurant) { return restaurant.name; }), ["Golden Wok Noodle Lab"]);
+      assert.equal(Object.hasOwn(aliceList.body.data[0], "ownerId"), false);
+      assert.equal(aliceList.body.data[0].id, "6adf003d391d8fa6218b4661");
+
       const customerList = await request("/api/restaurants/mine", "GET", undefined, customerToken);
       assert.equal(customerList.status, 403);
+
+      const unauthenticated = await request("/api/restaurants/mine");
+      assert.equal(unauthenticated.status, 401);
+      assert.equal(unauthenticated.body.error.code, "AUTHENTICATION_REQUIRED");
     });
 
     await suite.test("validates body data and protects Mongo document IDs", async function () {
@@ -429,6 +523,28 @@ test("restaurant API works with a mocked Mongoose model", async function (suite)
       assert.equal(afterDelete.status, 404);
     });
 
+    await suite.test("rejects ownerId in request bodies as a claim of ownership", async function () {
+      const createAttempt = await request("/api/restaurants", "POST", {
+        name: "Claimed Cafe",
+        cuisine: "Cafe",
+        vibe: "chill",
+        budget: 100,
+        rating: 4,
+        ownerId: aliceUser._id.toString()
+      }, ownerToken);
+      assert.equal(createAttempt.status, 400);
+      assert.equal(createAttempt.body.error.code, "VALIDATION_ERROR");
+
+      const patchAttempt = await request("/api/restaurants/6adf003d391d8fa6218b4661", "PATCH", {
+        ownerId: ownerUser._id.toString(),
+        description: "Should not be claimed"
+      }, aliceToken);
+      assert.equal(patchAttempt.status, 400);
+
+      const afterAttempt = await request("/api/restaurants/6adf003d391d8fa6218b4661");
+      assert.equal(afterAttempt.body.data.description, "Sizzling wok-tossed noodles.");
+    });
+
     await suite.test("rejects customer writes and cross-owner restaurant changes", async function () {
       const customerWrite = await request("/api/restaurants/aaaaaaaaaaaaaaaaaaaaaaaa", "PATCH", {
         description: "Customer attempt"
@@ -440,8 +556,25 @@ test("restaurant API works with a mocked Mongoose model", async function (suite)
       }, ownerToken);
       assert.equal(otherOwnerWrite.status, 403);
 
+      const goldenWokEdit = await request("/api/restaurants/6adf003d391d8fa6218b4661", "PATCH", {
+        description: "Cross-owner Golden Wok attempt"
+      }, ownerToken);
+      assert.equal(goldenWokEdit.status, 403);
+      const goldenWokDelete = await request("/api/restaurants/6adf003d391d8fa6218b4661", "DELETE", undefined, ownerToken);
+      assert.equal(goldenWokDelete.status, 403);
+
       const afterAttempts = await request("/api/restaurants/bbbbbbbbbbbbbbbbbbbbbbbb");
       assert.equal(afterAttempts.body.data.description, "A casual noodle shop with wok-fired dishes and adjustable spice levels.");
+      const goldenWokAfter = await request("/api/restaurants/6adf003d391d8fa6218b4661");
+      assert.equal(goldenWokAfter.status, 200);
+      assert.equal(goldenWokAfter.body.data.name, "Golden Wok Noodle Lab");
+
+      const aliceEdit = await request("/api/restaurants/6adf003d391d8fa6218b4661", "PATCH", {
+        description: "Updated by the linked owner"
+      }, aliceToken);
+      assert.equal(aliceEdit.status, 200);
+      assert.equal(aliceEdit.body.data.description, "Updated by the linked owner");
+      assert.equal(Object.hasOwn(aliceEdit.body.data, "ownerId"), false);
     });
 
     await suite.test("returns 400 for invalid IDs and 404 for missing records", async function () {
