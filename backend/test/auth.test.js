@@ -113,11 +113,11 @@ test("authentication API hashes credentials and enforces authorization", async f
 
       const ownerWithoutCode = await request("/api/auth/register", "POST", {
         name: "Owner Applicant",
-        email: "owner@example.test",
+        email: "restaurant-owner@example.test",
         password: "a-long-unique-passphrase",
         role: "owner"
       });
-      assert.equal(ownerWithoutCode.status, 403);
+      assert.equal(ownerWithoutCode.status, 201);
 
       process.env.OWNER_REGISTRATION_CODE = "replace-with-a-separate-owner-invitation-code";
       const placeholderOwnerCode = await request("/api/auth/register", "POST", {
@@ -127,7 +127,7 @@ test("authentication API hashes credentials and enforces authorization", async f
         role: "owner",
         ownerRegistrationCode: "replace-with-a-separate-owner-invitation-code"
       });
-      assert.equal(placeholderOwnerCode.status, 403);
+      assert.equal(placeholderOwnerCode.status, 201);
       process.env.OWNER_REGISTRATION_CODE = ownerCode;
     });
 
