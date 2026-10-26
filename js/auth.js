@@ -1,112 +1,69 @@
 function validateUserBudget(rawBudgetInput) {
-  let budgetNumber;
-  let attempts = 0;
-  let isValid = false;
-
-  budgetNumber = Number(rawBudgetInput);
-
-  do {
-    attempts++;
-
-    if (typeof budgetNumber === "number" && !isNaN(budgetNumber) && budgetNumber >= 10 && budgetNumber <= 5000) {
-      isValid = true;
-    } else {
-      if (isNaN(budgetNumber) || budgetNumber < 10) {
-        budgetNumber = 100;
-      } else if (budgetNumber > 5000) {
-        budgetNumber = 5000;
-      }
-      isValid = true;
-    }
-  } while (!isValid && attempts < 3);
-
-  return budgetNumber;
+  const budgetNumber = Number(rawBudgetInput);
+  if (!Number.isFinite(budgetNumber)) return 100;
+  return Math.min(5000, Math.max(10, budgetNumber));
 }
 
 function getCurrentUser() {
-  const storedUser = localStorage.getItem("currentUser");
-  if (storedUser) {
-    try {
-      return JSON.parse(storedUser);
-    } catch (e) {
-      return null;
-    }
-  }
-  return null;
+  return getStoredUser();
 }
 
 function setCurrentUser(user) {
-  if (user) {
-    localStorage.setItem("currentUser", JSON.stringify(user));
-  } else {
-    localStorage.removeItem("currentUser");
+  if (!user) {
+    clearAuthSession();
+    return;
   }
+  const token = getAuthToken();
+  if (token) setAuthSession({ user: user, token: token });
 }
 
 function logoutCurrentUser() {
-  localStorage.removeItem("currentUser");
+  clearAuthSession();
+  if (typeof favoriteRestaurantIds !== "undefined") favoriteRestaurantIds = [];
+  const drawer = document.getElementById("favorites-drawer");
+  if (drawer) {
+    drawer.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+  }
+  if (typeof syncAuthUI === "function") syncAuthUI();
+  if (typeof applyRestaurantFilters === "function" && typeof cardsFeedVisible === "function" && cardsFeedVisible()) {
+    applyRestaurantFilters();
+  }
 }
 
-function authenticateOrRegisterUser(name, email, password, role = "customer") {
-  const trimmedEmail = (email || "").trim().toLowerCase();
-  const trimmedPassword = (password || "").trim();
-  const trimmedName = (name || "").trim();
-
-  if (!trimmedEmail || !trimmedEmail.includes("@")) {
-    return { success: false, message: "Please enter a valid email address!" };
-  }
-  if (!trimmedPassword || trimmedPassword.length < 3) {
-    return { success: false, message: "Password must be at least 3 characters long!" };
-  }
-
-  const users = typeof getStoredUsers === "function" ? getStoredUsers() : (typeof mockUsers !== "undefined" ? mockUsers : []);
-
-  const existingUserIndex = users.findIndex(function (u) {
-    return u.email && u.email.toLowerCase() === trimmedEmail;
+async function authenticateOrRegisterUser(name, email, password, role, mode, ownerRegistrationCode) {
+  const isLogin = mode === "login";
+  const body = isLogin
+    ? { email: email, password: password }
+    : {
+      name: name,
+      email: email,
+      password: password,
+      role: role || "customer",
+      ...(role === "owner" ? { ownerRegistrationCode: ownerRegistrationCode } : {})
+    };
+  const response = await apiRequest(isLogin ? "/auth/login" : "/auth/register", {
+    method: "POST",
+    body: JSON.stringify(body)
   });
 
-  if (existingUserIndex !== -1) {
-    const existingUser = users[existingUserIndex];
-    if (existingUser.password === trimmedPassword) {
-      setCurrentUser(existingUser);
-      return { success: true, user: existingUser, isNew: false };
-    } else {
-      return { success: false, message: "Incorrect password for this account. Please try again." };
-    }
-  } else {
-    const displayName = trimmedName !== "" ? trimmedName : trimmedEmail.split("@")[0];
-    const newUser = {
-      name: displayName,
-      email: trimmedEmail,
-      password: trimmedPassword,
-      role: role === "owner" ? "owner" : "customer"
-    };
-
-    users.push(newUser);
-    if (typeof saveStoredUsers === "function") {
-      saveStoredUsers(users);
-    }
-
-    setCurrentUser(newUser);
-    return { success: true, user: newUser, isNew: true };
+  if (!response || response.success !== true || !response.data) {
+    throw new ApiError("The authentication service returned an invalid response.", 502, "INVALID_AUTH_RESPONSE");
   }
+  setAuthSession({ token: response.data.token, user: response.data.user });
+  return response.data.user;
 }
 
-function showAuthError(message, elementId = "error-message") {
-  const errorDiv = document.getElementById(elementId);
-  if (errorDiv) {
-    errorDiv.textContent = message;
-    errorDiv.classList.add("visible");
-  } else {
-    alert(message);
-  }
+function showAuthError(message, elementId) {
+  const errorDiv = document.getElementById(elementId || "error-message");
+  if (!errorDiv) return;
+  errorDiv.textContent = message || "The request could not be completed.";
+  errorDiv.classList.add("visible");
 }
 
-function hideAuthError(elementId = "error-message") {
-  const errorDiv = document.getElementById(elementId);
-  if (errorDiv) {
-    errorDiv.classList.remove("visible");
-    errorDiv.textContent = "";
-  }
+function hideAuthError(elementId) {
+  const errorDiv = document.getElementById(elementId || "error-message");
+  if (!errorDiv) return;
+  errorDiv.classList.remove("visible");
+  errorDiv.textContent = "";
 }
-

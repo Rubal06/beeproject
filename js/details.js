@@ -1,30 +1,10 @@
-const USER_RATINGS_KEY = "restaurant_finder_user_ratings";
-
 let currentRestaurantId = null;
 let selectedStarRating = 0;
 let ratingControlsInitialized = false;
-
-function getUserRatings() {
-  const stored = localStorage.getItem(USER_RATINGS_KEY);
-  if (stored) {
-    try {
-      return JSON.parse(stored);
-    } catch (e) {
-      return {};
-    }
-  }
-  return {};
-}
-
-function saveUserRating(restaurantId, rating) {
-  const allRatings = getUserRatings();
-  allRatings[String(restaurantId)] = rating;
-  localStorage.setItem(USER_RATINGS_KEY, JSON.stringify(allRatings));
-}
+let savedUserRating = null;
 
 function getQueryParam(paramName) {
-  const params = new URLSearchParams(window.location.search);
-  return params.get(paramName);
+  return new URLSearchParams(window.location.search).get(paramName);
 }
 
 function formatVibe(vibe) {
@@ -33,254 +13,226 @@ function formatVibe(vibe) {
 }
 
 function renderStars(rating) {
-  const fullStars = Math.round(rating);
+  const fullStars = Math.round(Number(rating) || 0);
   let stars = "";
-  for (let i = 1; i <= 5; i++) {
-    stars += i <= fullStars ? "⭐" : "☆";
-  }
+  for (let index = 1; index <= 5; index++) stars += index <= fullStars ? "⭐" : "☆";
   return stars;
 }
 
 function renderExploreGrid(activeId) {
-  const gridEl = document.getElementById("explore-grid");
-  if (!gridEl || typeof restaurantData === "undefined") return;
-
-  gridEl.innerHTML = "";
+  const grid = document.getElementById("explore-grid");
+  if (!grid) return;
+  grid.replaceChildren();
+  if (restaurantData.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = "No restaurants are available yet.";
+    grid.appendChild(empty);
+    return;
+  }
 
   restaurantData.forEach(function (restaurant) {
-    const { id, name, cuisine, vibe, rating, emoji, image, budget, colorClass, sizeClass, description } = restaurant;
-    const isActive = activeId && Number(activeId) === id;
-
+    const id = String(restaurant.id);
+    const active = activeId && String(activeId) === id;
     const card = document.createElement("article");
-    card.className = "restaurant-card " + (colorClass || "card-teal") + " " + (sizeClass || "") +
-      (isActive ? " explore-card-active" : "");
-    card.setAttribute("data-id", id);
-    card.setAttribute("tabindex", "0");
+    card.className = `restaurant-card ${escapeHtml(restaurant.colorClass || "card-teal")} ${escapeHtml(restaurant.sizeClass || "")} ${active ? "explore-card-active" : ""}`;
+    card.dataset.id = id;
+    card.tabIndex = 0;
     card.setAttribute("role", "link");
-    card.setAttribute("aria-label", "View details for " + name);
-
-    if (image && typeof image === "string" && image.trim() !== "") {
+    card.setAttribute("aria-label", `View details for ${restaurant.name}`);
+    if (restaurant.image) {
       card.classList.add("has-photo");
-      card.style.backgroundImage =
-        "linear-gradient(var(--card-overlay, rgba(0, 0, 0, 0.55)), var(--card-overlay, rgba(0, 0, 0, 0.55))), url('" + image.trim() + "')";
+      card.style.backgroundImage = `linear-gradient(var(--card-overlay, rgba(0, 0, 0, 0.55)), var(--card-overlay, rgba(0, 0, 0, 0.55))), url('${String(restaurant.image).replace(/[\\'"()\n\r]/g, "")}')`;
       card.style.backgroundSize = "cover";
       card.style.backgroundPosition = "center center";
-      card.style.backgroundRepeat = "no-repeat";
     }
-
-    card.innerHTML =
-      '<div>' +
-        '<div class="card-header">' +
-          '<div class="card-emoji">' + (emoji || "🍽️") + '</div>' +
-          '<span class="card-vibe-tag">' + formatVibe(vibe) + '</span>' +
-        '</div>' +
-        '<h3 class="card-title">' + name + '</h3>' +
-        '<div class="card-meta">' +
-          '<span>🍴 ' + cuisine + '</span>' +
-          '<span>⭐ ' + rating + '</span>' +
-        '</div>' +
-        '<p class="card-desc">' + (description || "Discover this restaurant and its menu.") + '</p>' +
-      '</div>' +
-      '<div class="card-footer">' +
-        '<span class="card-price">₹' + budget + ' / meal</span>' +
-        '<a href="explore-restaurants.html?id=' + id + '" class="btn btn-sm card-detail-btn" ' +
-          'style="background: rgba(255,255,255,0.92); color: var(--text-dark);" ' +
-          'aria-label="View details for ' + name + '">View Details ✨</a>' +
-      '</div>';
-
+    card.innerHTML = `
+      <div>
+        <div class="card-header"><div class="card-emoji">${escapeHtml(restaurant.emoji || "🍽️")}</div><span class="card-vibe-tag">${escapeHtml(formatVibe(restaurant.vibe))}</span></div>
+        <h3 class="card-title">${escapeHtml(restaurant.name)}</h3>
+        <div class="card-meta"><span>🍴 ${escapeHtml(restaurant.cuisine)}</span><span>⭐ ${Number(restaurant.rating || 0).toFixed(1)}</span></div>
+        <p class="card-desc">${escapeHtml(restaurant.description || "Discover this restaurant and its menu.")}</p>
+      </div>
+      <div class="card-footer"><span class="card-price">₹${Number(restaurant.budget || 0)} / meal</span>
+        <a href="explore-restaurants.html?id=${encodeURIComponent(id)}" class="btn btn-sm card-detail-btn" style="background: rgba(255,255,255,0.92); color: var(--text-dark);">View Details ✨</a></div>`;
     card.addEventListener("click", function (event) {
       if (event.target.closest(".card-detail-btn")) return;
-      window.location.href = "explore-restaurants.html?id=" + id;
+      window.location.href = `explore-restaurants.html?id=${encodeURIComponent(id)}`;
     });
-
     card.addEventListener("keydown", function (event) {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        window.location.href = "explore-restaurants.html?id=" + id;
+        window.location.href = `explore-restaurants.html?id=${encodeURIComponent(id)}`;
       }
     });
-
-    gridEl.appendChild(card);
+    grid.appendChild(card);
   });
 }
 
 function renderRestaurantDetails(restaurant) {
-  currentRestaurantId = restaurant.id;
+  currentRestaurantId = String(restaurant.id);
   selectedStarRating = 0;
-
-  document.title = restaurant.name + " — Explore Restaurants";
-
-  const photoEl = document.getElementById("details-photo");
-  const emojiEl = document.getElementById("details-emoji");
-  const nameEl = document.getElementById("details-name");
-  const metaEl = document.getElementById("details-meta");
-  const locationEl = document.getElementById("details-location");
-  const ratingEl = document.getElementById("details-rating");
-  const menuEl = document.getElementById("details-menu");
-  const reviewsEl = document.getElementById("details-reviews");
-
-  if (photoEl && restaurant.image) {
-    photoEl.style.backgroundImage = "url('" + restaurant.image + "')";
-    photoEl.classList.remove("hidden");
-  } else if (photoEl) {
-    photoEl.classList.add("hidden");
+  document.title = `${restaurant.name} — Explore Restaurants`;
+  const photo = document.getElementById("details-photo");
+  if (photo) {
+    photo.classList.toggle("hidden", !restaurant.image);
+    if (restaurant.image) photo.style.backgroundImage = `url('${String(restaurant.image).replace(/[\\'"()\n\r]/g, "")}')`;
   }
+  document.getElementById("details-emoji").textContent = restaurant.emoji || "🍽️";
+  document.getElementById("details-name").textContent = restaurant.name;
+  document.getElementById("details-meta").textContent = `${restaurant.cuisine} | ${formatVibe(restaurant.vibe)} Vibe`;
+  document.getElementById("details-location").textContent = `📍 ${restaurant.location?.address || "Downtown"}`;
+  document.getElementById("details-rating").textContent = `⭐ ${Number(restaurant.rating || 0).toFixed(1)} / 5`;
 
-  if (emojiEl) emojiEl.textContent = restaurant.emoji || "🍽️";
-  if (nameEl) nameEl.textContent = restaurant.name;
-  if (metaEl) {
-    metaEl.textContent = restaurant.cuisine + " | " + formatVibe(restaurant.vibe) + " Vibe";
-  }
-  if (locationEl) {
-    const address = restaurant.location && restaurant.location.address
-      ? restaurant.location.address
-      : "Downtown";
-    locationEl.textContent = "📍 " + address;
-  }
-  if (ratingEl) {
-    ratingEl.innerHTML = "⭐ " + restaurant.rating + " / 5";
-  }
+  const menu = document.getElementById("details-menu");
+  menu.replaceChildren();
+  (restaurant.menu || restaurant.dishes || []).forEach(function (dish) {
+    const item = document.createElement("li");
+    item.className = "details-menu-item";
+    item.innerHTML = `<span class="menu-item-name">${escapeHtml(dish.name)}</span><span class="menu-item-price">₹${Number(dish.price || 0)}</span>`;
+    menu.appendChild(item);
+  });
 
-  if (menuEl && restaurant.menu) {
-    menuEl.innerHTML = "";
-    restaurant.menu.forEach(function (item) {
-      const li = document.createElement("li");
-      li.className = "details-menu-item";
-      li.innerHTML =
-        '<span class="menu-item-name">' + item.name + '</span>' +
-        '<span class="menu-item-price">₹' + item.price + '</span>';
-      menuEl.appendChild(li);
-    });
+  const reviews = document.getElementById("details-reviews");
+  reviews.replaceChildren();
+  (restaurant.reviews || []).forEach(function (review) {
+    const item = document.createElement("div");
+    item.className = "details-review-card";
+    item.innerHTML = `<div class="review-stars">${renderStars(review.rating)}</div><p class="review-comment">"${escapeHtml(review.comment)}"</p><span class="review-author">— ${escapeHtml(review.user)}</span>`;
+    reviews.appendChild(item);
+  });
+  if ((restaurant.reviews || []).length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "details-rating-hint";
+    empty.textContent = "No customer reviews yet.";
+    reviews.appendChild(empty);
   }
-
-  if (reviewsEl && restaurant.reviews) {
-    reviewsEl.innerHTML = "";
-    restaurant.reviews.forEach(function (review) {
-      const card = document.createElement("div");
-      card.className = "details-review-card";
-      card.innerHTML =
-        '<div class="review-stars">' + renderStars(review.rating) + '</div>' +
-        '<p class="review-comment">"' + review.comment + '"</p>' +
-        '<span class="review-author">— ' + review.user + '</span>';
-      reviewsEl.appendChild(card);
-    });
-  }
-
-  displaySavedUserRating(currentRestaurantId);
   updateStarPickerUI(0);
-
-  const thankYouEl = document.getElementById("rating-thank-you");
-  if (thankYouEl) thankYouEl.classList.add("hidden");
+  displaySavedUserRating();
 }
 
-function displaySavedUserRating(restaurantId) {
-  const savedEl = document.getElementById("user-saved-rating");
-  const allRatings = getUserRatings();
-  const savedRating = allRatings[String(restaurantId)];
-
-  if (savedEl) {
-    if (savedRating) {
-      savedEl.textContent = "Your rating: " + renderStars(savedRating) + " (" + savedRating + "/5)";
-      savedEl.classList.remove("hidden");
-    } else {
-      savedEl.classList.add("hidden");
-    }
+function displaySavedUserRating() {
+  const saved = document.getElementById("user-saved-rating");
+  if (!saved) return;
+  if (savedUserRating) {
+    saved.textContent = `Your rating: ${renderStars(savedUserRating.rating)} (${savedUserRating.rating}/5)`;
+    saved.classList.remove("hidden");
+  } else {
+    saved.classList.add("hidden");
   }
 }
 
 function updateStarPickerUI(rating) {
-  const starButtons = document.querySelectorAll(".star-btn");
-  starButtons.forEach(function (btn) {
-    const starValue = Number(btn.getAttribute("data-star"));
-    if (starValue <= rating) {
-      btn.textContent = "★";
-      btn.classList.add("star-active");
-    } else {
-      btn.textContent = "☆";
-      btn.classList.remove("star-active");
-    }
+  document.querySelectorAll(".star-btn").forEach(function (button) {
+    const active = Number(button.dataset.star) <= rating;
+    button.textContent = active ? "★" : "☆";
+    button.classList.toggle("star-active", active);
   });
-
   const selectedText = document.getElementById("selected-rating-text");
-  const submitBtn = document.getElementById("submit-rating-btn");
-
-  if (selectedText) {
-    selectedText.textContent = rating > 0
-      ? "You selected: " + rating + " out of 5 stars"
-      : "Select a rating above";
-  }
-  if (submitBtn) {
-    submitBtn.disabled = rating === 0;
-  }
+  const submit = document.getElementById("submit-rating-btn");
+  if (selectedText) selectedText.textContent = rating > 0 ? `You selected: ${rating} out of 5 stars` : "Select a rating above";
+  if (submit) submit.disabled = rating === 0;
 }
 
 function initRatingControls() {
   if (ratingControlsInitialized) return;
   ratingControlsInitialized = true;
-
-  const starButtons = document.querySelectorAll(".star-btn");
-  const submitBtn = document.getElementById("submit-rating-btn");
-  const thankYouEl = document.getElementById("rating-thank-you");
-
-  starButtons.forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      selectedStarRating = Number(btn.getAttribute("data-star"));
+  const thankYou = document.getElementById("rating-thank-you");
+  document.querySelectorAll(".star-btn").forEach(function (button) {
+    button.addEventListener("click", function () {
+      selectedStarRating = Number(button.dataset.star);
       updateStarPickerUI(selectedStarRating);
-      if (thankYouEl) thankYouEl.classList.add("hidden");
+      thankYou.classList.add("hidden");
     });
   });
-
-  if (submitBtn) {
-    submitBtn.addEventListener("click", function () {
-      if (selectedStarRating === 0 || !currentRestaurantId) return;
-
-      saveUserRating(currentRestaurantId, selectedStarRating);
-      displaySavedUserRating(currentRestaurantId);
-
-      if (thankYouEl) {
-        thankYouEl.classList.remove("hidden");
-        thankYouEl.textContent = "Thanks for rating! You gave " + selectedStarRating + " stars. 🎉";
-      }
-    });
-  }
+  document.getElementById("submit-rating-btn").addEventListener("click", async function () {
+    if (!selectedStarRating || !currentRestaurantId) return;
+    if (!getAuthToken()) {
+      const message = document.getElementById("rating-thank-you");
+      message.textContent = "Sign in on the Home page to submit a rating.";
+      message.classList.remove("hidden");
+      return;
+    }
+    const submit = document.getElementById("submit-rating-btn");
+    submit.disabled = true;
+    submit.textContent = "Saving...";
+    try {
+      const response = await apiRequest(`/restaurants/${encodeURIComponent(currentRestaurantId)}/reviews/me`, {
+        method: "PUT",
+        body: JSON.stringify({ rating: selectedStarRating })
+      });
+      const restaurant = response.data;
+      savedUserRating = { rating: selectedStarRating };
+      displaySavedUserRating();
+      document.getElementById("details-rating").textContent = `⭐ ${Number(restaurant.rating).toFixed(1)} / 5`;
+      const message = document.getElementById("rating-thank-you");
+      message.textContent = "Thanks for rating! Your review was saved.";
+      message.classList.remove("hidden");
+    } catch (error) {
+      const message = document.getElementById("rating-thank-you");
+      message.textContent = error.message || "Your rating could not be saved.";
+      message.classList.remove("hidden");
+    } finally {
+      submit.textContent = "⭐ Give Rating";
+      submit.disabled = selectedStarRating === 0;
+    }
+  });
 }
 
-function showDetailPanel(restaurantId) {
-  const detailSection = document.getElementById("explore-detail-section");
-  const contentEl = document.getElementById("details-content");
-  const errorEl = document.getElementById("details-error");
-
+async function showDetailPanel(restaurantId) {
+  const section = document.getElementById("explore-detail-section");
+  const content = document.getElementById("details-content");
+  const errorPanel = document.getElementById("details-error");
   if (!restaurantId) {
-    if (detailSection) detailSection.classList.add("hidden");
+    section.classList.add("hidden");
     return;
   }
-
-  if (detailSection) detailSection.classList.remove("hidden");
-
+  section.classList.remove("hidden");
   const restaurant = getRestaurantById(restaurantId);
-
   if (!restaurant) {
-    if (contentEl) contentEl.classList.add("hidden");
-    if (errorEl) errorEl.classList.remove("hidden");
+    content.classList.add("hidden");
+    errorPanel.classList.remove("hidden");
     return;
   }
-
-  if (errorEl) errorEl.classList.add("hidden");
-  if (contentEl) contentEl.classList.remove("hidden");
-
+  errorPanel.classList.add("hidden");
+  content.classList.remove("hidden");
   renderRestaurantDetails(restaurant);
   initRatingControls();
 
-  setTimeout(function () {
-    if (detailSection) {
-      detailSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  savedUserRating = null;
+  if (getAuthToken()) {
+    try {
+      const ratingResponse = await apiRequest(`/restaurants/${encodeURIComponent(restaurantId)}/reviews/me`);
+      savedUserRating = ratingResponse.data;
+      displaySavedUserRating();
+    } catch (error) {
+      if (error.status !== 404 && error.status !== 401) {
+        const message = document.getElementById("rating-thank-you");
+        message.textContent = error.message;
+        message.classList.remove("hidden");
+      }
     }
-  }, 100);
+  }
+  setTimeout(function () { section.scrollIntoView({ behavior: "smooth", block: "start" }); }, 100);
 }
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", async function () {
+  const status = document.getElementById("explore-status");
   const restaurantId = getQueryParam("id");
-
-  renderExploreGrid(restaurantId);
-  showDetailPanel(restaurantId);
+  try {
+    await loadRestaurants();
+    if (status) status.textContent = restaurantData.length ? "" : "No restaurants are available yet.";
+    renderExploreGrid(restaurantId);
+    await showDetailPanel(restaurantId);
+  } catch (error) {
+    if (status) status.textContent = error.message || "Restaurants could not be loaded.";
+    if (restaurantId) {
+      document.getElementById("explore-detail-section").classList.remove("hidden");
+      document.getElementById("details-content").classList.add("hidden");
+      const errorPanel = document.getElementById("details-error");
+      errorPanel.querySelector("h3").textContent = "Restaurants Unavailable";
+      errorPanel.querySelector("p").textContent = error.message || "Could not connect to the restaurant service.";
+      errorPanel.classList.remove("hidden");
+    }
+  }
 });

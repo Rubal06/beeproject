@@ -79,7 +79,7 @@
 
         <div class="form-group">
           <label for="budget-input" class="form-label">Max Budget per Meal (₹)</label>
-          <input type="number" id="budget-input" class="form-input" placeholder="e.g. 200" min="10" max="2000" required>
+          <input type="number" id="budget-input" class="form-input" placeholder="e.g. 200" min="10" max="5000" required>
         </div>
 
         <div class="form-group">
@@ -157,8 +157,20 @@
       <p>Set your vibe and budget above to see matches 🍽️</p>
     </div>
 
+    <p id="restaurant-status" class="details-rating-hint" role="status" aria-live="polite">Loading restaurants...</p>
+    <div class="favorites-toolbar">
+      <button id="open-fav-btn" class="btn btn-secondary" type="button">Saved Restaurants (<span id="fav-count">0</span>)</button>
+    </div>
     <div id="cards-feed" class="scattered-grid hidden"></div>
   </section>
+
+  <aside id="favorites-drawer" class="favorites-drawer" aria-label="Saved restaurants" aria-hidden="true">
+    <div class="favorites-drawer-header">
+      <h2>Saved Restaurants</h2>
+      <button id="close-fav-btn" class="modal-close-btn" type="button" aria-label="Close saved restaurants">&times;</button>
+    </div>
+    <div id="favorites-list" class="favorites-list"></div>
+  </aside>
  
   <section id="owner-dashboard-section" class="owner-dashboard-section hidden">
     <div class="owner-dashboard-container">
@@ -194,6 +206,14 @@
 
       <form id="auth-form" class="auth-form">
         <div class="form-group">
+          <label for="auth-mode" class="form-label">Account action</label>
+          <select id="auth-mode" class="form-select">
+            <option value="register">Create account</option>
+            <option value="login">Sign in</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="auth-name-group">
           <label for="auth-name" class="form-label">Your Name / Handle</label>
           <input type="text" id="auth-name" class="form-input" placeholder="e.g. Alex Foodie or Chef Marco" required>
         </div>
@@ -206,15 +226,20 @@
         <div class="form-group">
           <label for="auth-password" class="form-label">Password</label>
           <input type="password" id="auth-password" class="form-input" placeholder="Enter your password" required>
-          <p class="auth-field-note">Demo note: Password stored in simulated local session.</p>
+          <p class="auth-field-note">Password is sent to the authentication API and is not stored in browser storage.</p>
         </div>
 
-        <div class="form-group">
+        <div class="form-group" id="auth-role-group">
           <label for="auth-role" class="form-label">Select Account Role</label>
           <select id="auth-role" class="form-select" required>
             <option value="customer">🍽️ Customer (Explore, Filter & Rate)</option>
             <option value="owner">👨‍🍳 Restaurant Owner (Manage Restaurant & Dishes)</option>
           </select>
+        </div>
+
+        <div class="form-group hidden" id="auth-owner-code-group">
+          <label for="auth-owner-code" class="form-label">Owner Invitation Code</label>
+          <input type="password" id="auth-owner-code" class="form-input" autocomplete="off">
         </div>
 
         <button type="submit" id="auth-submit-btn" class="btn btn-primary" style="width: 100%; margin-top: var(--spacing-sm);">
@@ -289,6 +314,7 @@
     </div>
   </footer>
 
+  <script src="js/api.js"></script>
   <script src="js/data.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/filters.js"></script>

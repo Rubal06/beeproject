@@ -1,23 +1,71 @@
 let currentUserState = null;
-let currentFilteredList = [];
 let activeVibeFilter = "all";
 let activeBudgetFilter = 500;
 let currentSearchQuery = "";
 let currentSortMode = "rating";
-let isMapViewActive = false;
+let favoriteRestaurantIds = [];
 
-document.addEventListener("DOMContentLoaded", function () {
-  console.log("🚀 Restaurant Finder App Initializing...");
+function setStatus(elementId, message, isError) {
+  const status = document.getElementById(elementId);
+  if (!status) return;
+  status.textContent = message || "";
+  status.classList.toggle("hidden", !message);
+  status.classList.toggle("error-msg", Boolean(isError));
+  status.classList.toggle("visible", Boolean(isError && message));
+}
 
-  const isLoginPage = document.getElementById("login-form") !== null;
-  const isAppDashboard = document.getElementById("map") !== null;
+function getSelectedVibe() {
+  const selected = document.querySelector('input[name="vibe"]:checked');
+  return selected ? selected.value : "all";
+}
 
-  if (isLoginPage) {
-    initLoginPage();
-  } else if (isAppDashboard) {
-    initDashboardPage();
+function applyRestaurantFilters() {
+  let matches = filterRestaurants(activeVibeFilter, activeBudgetFilter, restaurantData);
+  if (currentSearchQuery) {
+    const query = currentSearchQuery.toLowerCase();
+    matches = matches.filter(function (restaurant) {
+      return [restaurant.name, restaurant.cuisine, restaurant.vibe, restaurant.description]
+        .some(function (value) { return typeof value === "string" && value.toLowerCase().includes(query); });
+    });
   }
-});
+  matches = sortRestaurants(matches, currentSortMode);
+  const cardsFeed = document.getElementById("cards-feed");
+  const emptyState = document.getElementById("results-empty-state");
+  if (emptyState) emptyState.classList.add("hidden");
+  if (cardsFeed) cardsFeed.classList.remove("hidden");
+  renderCards(matches, handleCardClick, favoriteRestaurantIds);
+}
+
+async function loadFavorites() {
+  if (!getAuthToken()) {
+    favoriteRestaurantIds = [];
+    return favoriteRestaurantIds;
+  }
+  const response = await apiRequest("/users/me/favorites");
+  favoriteRestaurantIds = (response.data || []).map(function (restaurant) { return String(restaurant.id); });
+  return favoriteRestaurantIds;
+}
+
+async function refreshRestaurantData() {
+  try {
+    await loadRestaurants();
+    setStatus("restaurant-status", "", false);
+    const exploreStatus = document.getElementById("explore-status");
+    if (exploreStatus) exploreStatus.textContent = "";
+    if (getAuthToken()) {
+      try {
+        await loadFavorites();
+      } catch (error) {
+        if (!(error.status === 401)) throw error;
+      }
+    }
+    return restaurantData;
+  } catch (error) {
+    setStatus("restaurant-status", error.message || "Restaurants could not be loaded.", true);
+    setStatus("explore-status", error.message || "Restaurants could not be loaded.", true);
+    throw error;
+  }
+}
 
 function initLoginPage() {
   const loginForm = document.getElementById("login-form");
@@ -27,720 +75,430 @@ function initLoginPage() {
   if (loginForm) {
     loginForm.addEventListener("submit", function (event) {
       event.preventDefault();
-
       const usernameInput = document.getElementById("username");
       const budgetInput = document.getElementById("budget-input");
-      const errorDiv = document.getElementById("error-message");
-      const vibeRadio = document.querySelector('input[name="vibe"]:checked');
-
       const rawUsername = usernameInput ? usernameInput.value.trim() : "Foodie";
-      const rawBudget = budgetInput ? Number(budgetInput.value) || 200 : 200;
-      const selectedVibe = vibeRadio ? vibeRadio.value : "all";
+      const rawBudget = budgetInput ? Number(budgetInput.value) : 200;
+      const selectedVibe = getSelectedVibe();
 
-      if (rawUsername === "" || rawUsername.length < 2) {
-        if (typeof showAuthError === "function") {
-          showAuthError("Username must be at least 2 characters long!");
-        }
+      if (rawUsername.length < 2) {
+        showAuthError("Name must contain at least 2 characters.", "error-message");
         return;
       }
-
-      if (rawBudget < 10 || rawBudget > 5000) {
-        if (typeof showAuthError === "function") {
-          showAuthError("Budget must be between $10 and $5,000 per meal!");
-        }
+      if (!Number.isFinite(rawBudget) || rawBudget < 10 || rawBudget > 5000) {
+        showAuthError("Budget must be between ₹10 and ₹5,000 per meal.", "error-message");
         return;
       }
+      hideAuthError("error-message");
+      activeVibeFilter = selectedVibe;
+      activeBudgetFilter = rawBudget;
+      saveFiltersToSession(selectedVibe, rawBudget);
+      sessionStorage.setItem("restaurant_finder_preferences", JSON.stringify({ name: rawUsername, vibe: selectedVibe, budget: rawBudget }));
 
-      if (errorDiv) {
-        errorDiv.classList.remove("visible");
-        errorDiv.textContent = "";
+      if (!restaurantData.length) {
+        setStatus("restaurant-status", "Restaurants are not available yet. Check that the backend is running.", true);
+        return;
       }
-
-      const userSession = {
-        username: rawUsername,
-        budget: rawBudget,
-        vibe: selectedVibe,
-        isLoggedIn: true,
-        favorites: []
-      };
-      localStorage.setItem("restaurant_finder_user", JSON.stringify(userSession));
-      if (typeof saveFiltersToSession === "function") {
-        saveFiltersToSession(selectedVibe, rawBudget);
-      }
-
-      if (typeof filterRestaurants === "function" && typeof renderCards === "function" && typeof restaurantData !== "undefined") {
-        const matches = filterRestaurants(selectedVibe, rawBudget, restaurantData);
-
-        if (resultsEmptyState) resultsEmptyState.classList.add("hidden");
-        if (cardsFeed) {
-          cardsFeed.classList.remove("hidden");
-          renderCards(matches, handleCardClick, userSession.favorites || []);
-        }
-
-        const resultsSection = document.getElementById("results-section");
-        if (resultsSection) {
-          resultsSection.scrollIntoView({ behavior: "smooth" });
-        }
-      }
+      if (resultsEmptyState) resultsEmptyState.classList.add("hidden");
+      if (cardsFeed) cardsFeed.classList.remove("hidden");
+      applyRestaurantFilters();
+      const resultsSection = document.getElementById("results-section");
+      if (resultsSection) resultsSection.scrollIntoView({ behavior: "smooth" });
     });
   }
 
   const closeModalBtn = document.getElementById("close-modal-btn");
   const modalOverlay = document.getElementById("detail-modal");
-
   if (closeModalBtn && modalOverlay) {
     closeModalBtn.addEventListener("click", closeModal);
     modalOverlay.addEventListener("click", function (event) {
-      if (event.target === modalOverlay) {
-        closeModal();
-      }
+      if (event.target === modalOverlay) closeModal();
     });
   }
 
   const closeAuthModalBtn = document.getElementById("close-auth-modal-btn");
   const authModalOverlay = document.getElementById("auth-modal");
-  const navLoginBtn = document.getElementById("nav-login-btn") || document.querySelector(".nav-link-login");
-
+  const navLoginBtn = document.getElementById("nav-login-btn");
   if (closeAuthModalBtn && authModalOverlay) {
     closeAuthModalBtn.addEventListener("click", closeAuthModal);
     authModalOverlay.addEventListener("click", function (event) {
-      if (event.target === authModalOverlay) {
-        closeAuthModal();
-      }
+      if (event.target === authModalOverlay) closeAuthModal();
     });
   }
-
   if (navLoginBtn) {
     navLoginBtn.addEventListener("click", function (event) {
       event.preventDefault();
-      const currentUser = getCurrentUser();
-      if (currentUser) {
-        logoutCurrentUser();
-        syncAuthUI();
-      } else {
-        openAuthModal();
-      }
+      if (getCurrentUser()) logoutCurrentUser();
+      else openAuthModal("login");
     });
   }
 
-  const authForm = document.getElementById("auth-form");
-  if (authForm) {
-    authForm.addEventListener("submit", function (event) {
-      event.preventDefault();
-
-      const nameInput = document.getElementById("auth-name");
-      const emailInput = document.getElementById("auth-email");
-      const passwordInput = document.getElementById("auth-password");
-      const roleSelect = document.getElementById("auth-role");
-
-      const name = nameInput ? nameInput.value.trim() : "";
-      const email = emailInput ? emailInput.value.trim() : "";
-      const password = passwordInput ? passwordInput.value : "";
-      const role = roleSelect ? roleSelect.value : "customer";
-
-      const result = authenticateOrRegisterUser(name, email, password, role);
-
-      if (result.success) {
-        hideAuthError("auth-error-message");
-        closeAuthModal();
-        authForm.reset();
-
-        syncAuthUI();
-
-        if (result.user && result.user.role === "owner") {
-          const ownerSection = document.getElementById("owner-dashboard-section");
-          if (ownerSection) {
-            setTimeout(() => {
-              ownerSection.scrollIntoView({ behavior: "smooth" });
-            }, 100);
-          }
-        }
-      } else {
-        showAuthError(result.message, "auth-error-message");
+  setupAuthForm();
+  setupSearch();
+  const favoritesDrawer = document.getElementById("favorites-drawer");
+  const openFavorites = document.getElementById("open-fav-btn");
+  const closeFavorites = document.getElementById("close-fav-btn");
+  if (openFavorites && favoritesDrawer) {
+    openFavorites.addEventListener("click", async function () {
+      if (!getAuthToken()) {
+        openAuthModal("login");
+        return;
+      }
+      try {
+        await loadFavorites();
+        renderFavoritesDrawer(favoriteRestaurantIds, restaurantData);
+        favoritesDrawer.classList.add("open");
+        favoritesDrawer.setAttribute("aria-hidden", "false");
+      } catch (error) {
+        setStatus("restaurant-status", error.message, true);
       }
     });
   }
+  if (closeFavorites && favoritesDrawer) {
+    closeFavorites.addEventListener("click", function () {
+      favoritesDrawer.classList.remove("open");
+      favoritesDrawer.setAttribute("aria-hidden", "true");
+    });
+  }
+  syncAuthUI();
+  refreshRestaurantData().then(function () {
+    if (getCurrentUser() && getCurrentUser().role === "owner") renderOwnerDashboard(getCurrentUser());
+  }).catch(function () {});
 
+  window.addEventListener("restaurant-auth-expired", function () {
+    currentUserState = null;
+    favoriteRestaurantIds = [];
+    syncAuthUI();
+    if (cardsFeedVisible()) applyRestaurantFilters();
+    const drawer = document.getElementById("favorites-drawer");
+    drawer?.classList.remove("open");
+    drawer?.setAttribute("aria-hidden", "true");
+    showAuthError("Your session expired. Sign in again to continue.", "auth-error-message");
+  });
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape") {
       closeModal();
       closeAuthModal();
+      favoritesDrawer?.classList.remove("open");
+      favoritesDrawer?.setAttribute("aria-hidden", "true");
     }
   });
+}
 
-  syncAuthUI();
+function setupAuthForm() {
+  const form = document.getElementById("auth-form");
+  if (!form) return;
+  const modeSelect = document.getElementById("auth-mode");
+  const roleSelect = document.getElementById("auth-role");
+  const nameInput = document.getElementById("auth-name");
+  const nameGroup = document.getElementById("auth-name-group");
+  const roleGroup = document.getElementById("auth-role-group");
+  const ownerCodeGroup = document.getElementById("auth-owner-code-group");
+  const ownerCodeInput = document.getElementById("auth-owner-code");
+  const submitButton = document.getElementById("auth-submit-btn");
 
-  const existingUser = getCurrentUser();
-  if (existingUser) {
-    const usernameInput = document.getElementById("username");
-    if (usernameInput) usernameInput.value = existingUser.name || "";
+  function syncModeFields() {
+    const isRegister = modeSelect.value === "register";
+    if (nameGroup) nameGroup.classList.toggle("hidden", !isRegister);
+    if (roleGroup) roleGroup.classList.toggle("hidden", !isRegister);
+    if (nameInput) nameInput.required = isRegister;
+    const isOwnerRegistration = isRegister && roleSelect.value === "owner";
+    if (ownerCodeGroup) ownerCodeGroup.classList.toggle("hidden", !isOwnerRegistration);
+    if (ownerCodeInput) ownerCodeInput.required = isOwnerRegistration;
+    if (submitButton) submitButton.textContent = isRegister ? "Create Account" : "Sign In";
   }
+
+  modeSelect.addEventListener("change", syncModeFields);
+  roleSelect.addEventListener("change", syncModeFields);
+  syncModeFields();
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    hideAuthError("auth-error-message");
+    const isRegister = modeSelect.value === "register";
+    const name = nameInput.value.trim();
+    const email = document.getElementById("auth-email").value.trim();
+    const password = document.getElementById("auth-password").value;
+    const role = roleSelect.value;
+    const ownerCode = ownerCodeInput ? ownerCodeInput.value : "";
+    submitButton.disabled = true;
+    submitButton.textContent = isRegister ? "Creating account..." : "Signing in...";
+
+    try {
+      await authenticateOrRegisterUser(name, email, password, role, modeSelect.value, ownerCode);
+      closeAuthModal();
+      form.reset();
+      syncModeFields();
+      currentUserState = getCurrentUser();
+      await loadFavorites();
+      syncAuthUI();
+      if (currentUserState && currentUserState.role === "owner") {
+        await renderOwnerDashboard(currentUserState);
+        document.getElementById("owner-dashboard-section")?.scrollIntoView({ behavior: "smooth" });
+      }
+      if (cardsFeedVisible()) applyRestaurantFilters();
+    } catch (error) {
+      showAuthError(error.message, "auth-error-message");
+    } finally {
+      submitButton.disabled = false;
+      syncModeFields();
+    }
+  });
+}
+
+function cardsFeedVisible() {
+  const cardsFeed = document.getElementById("cards-feed");
+  return Boolean(cardsFeed && !cardsFeed.classList.contains("hidden"));
+}
+
+function setupSearch() {
   const searchInput = document.getElementById("search-input");
   const searchDropdown = document.getElementById("search-dropdown");
+  if (!searchInput || !searchDropdown) return;
 
-  if (searchInput && searchDropdown && typeof restaurantData !== "undefined") {
+  searchInput.addEventListener("input", function () {
+    const query = searchInput.value.trim().toLowerCase();
+    currentSearchQuery = query;
+    if (cardsFeedVisible()) applyRestaurantFilters();
+    searchDropdown.replaceChildren();
+    if (!query) {
+      searchDropdown.classList.remove("active");
+      return;
+    }
 
-    searchInput.addEventListener("input", function (event) {
-      const query = event.target.value.toLowerCase().trim();
+    const matches = restaurantData.filter(function (restaurant) {
+      const searchable = [restaurant.name, restaurant.cuisine, restaurant.vibe, restaurant.description]
+        .concat(restaurant.tags || [], (restaurant.menu || []).map(function (item) { return item.name; }));
+      return searchable.some(function (value) { return typeof value === "string" && value.toLowerCase().includes(query); });
+    }).slice(0, 8);
 
-      if (query === "") {
-        searchDropdown.innerHTML = "";
-        searchDropdown.classList.remove("active");
-        return;
-      }
-
-      const matches = restaurantData.filter(function (restaurant) {
-
-        const cuisineMatch = restaurant.cuisine
-          .toLowerCase()
-          .includes(query);
-
-        const nameMatch = restaurant.name
-          .toLowerCase()
-          .includes(query);
-
-        const tagMatch = restaurant.tags &&
-          restaurant.tags.some(function (tag) {
-            return tag.toLowerCase().includes(query);
-          });
-
-        const menuMatch = restaurant.menu &&
-          restaurant.menu.some(function (item) {
-            return item.name.toLowerCase().includes(query);
-          });
-
-        return cuisineMatch || nameMatch || tagMatch || menuMatch;
-      });
-
-      searchDropdown.innerHTML = "";
-
-      if (matches.length === 0) {
-        searchDropdown.innerHTML =
-          '<div class="search-no-results">No restaurants found 🍽️</div>';
-
-        searchDropdown.classList.add("active");
-        return;
-      }
-
+    if (matches.length === 0) {
+      const emptyResult = document.createElement("div");
+      emptyResult.className = "search-no-results";
+      emptyResult.textContent = restaurantData.length ? "No restaurants found." : "Restaurant search is unavailable.";
+      searchDropdown.appendChild(emptyResult);
+    } else {
       matches.forEach(function (restaurant) {
-
-        const result = document.createElement("div");
+        const result = document.createElement("button");
+        result.type = "button";
         result.className = "search-result";
-
-        result.innerHTML = `
-          <div class="search-result-emoji">
-            ${restaurant.emoji || "🍽️"}
-          </div>
-
-          <div class="search-result-info">
-            <div class="search-result-name">
-              ${restaurant.name}
-            </div>
-
-            <div class="search-result-cuisine">
-              ${restaurant.cuisine}
-            </div>
-          </div>
-
-          <div class="search-result-rating">
-            ⭐ ${restaurant.rating}
-          </div>
-        `;
-
+        const emoji = document.createElement("span");
+        emoji.className = "search-result-emoji";
+        emoji.textContent = restaurant.emoji || "🍽️";
+        const info = document.createElement("span");
+        info.className = "search-result-info";
+        const name = document.createElement("span");
+        name.className = "search-result-name";
+        name.textContent = restaurant.name;
+        const cuisine = document.createElement("span");
+        cuisine.className = "search-result-cuisine";
+        cuisine.textContent = restaurant.cuisine;
+        info.append(name, cuisine);
+        result.append(emoji, info);
         result.addEventListener("click", function () {
-          window.location.href =
-            "explore-restaurants.html?id=" + restaurant.id;
+          window.location.href = `explore-restaurants.html?id=${encodeURIComponent(restaurant.id)}`;
         });
-
         searchDropdown.appendChild(result);
       });
-
-      searchDropdown.classList.add("active");
-    });
-
-    document.addEventListener("click", function (event) {
-      if (!event.target.closest(".nav-search")) {
-        searchDropdown.classList.remove("active");
-      }
-    });
-  }
-}
-
-function initDashboardPage() {
-  currentUserState = getCurrentUser();
-  if (!currentUserState || !currentUserState.isLoggedIn) {
-    window.location.href = "index.html";
-    return;
-  }
-
-  const savedSessionFilters = getFiltersFromSession();
-  if (savedSessionFilters) {
-    activeVibeFilter = savedSessionFilters.vibe || currentUserState.vibe || "all";
-    activeBudgetFilter = savedSessionFilters.budget || currentUserState.budget || 500;
-  } else {
-    activeVibeFilter = currentUserState.vibe || "all";
-    activeBudgetFilter = currentUserState.budget || 500;
-  }
-
-  syncFilterInputsUI();
-
-  setupDashboardEventListeners();
-
-  initLeafletMap();
-
-  updateAppUI();
-}
-
-function syncFilterInputsUI() {
-  const usernameNav = document.getElementById("nav-username");
-  const budgetNav = document.getElementById("nav-budget-badge");
-  const vibeSelect = document.getElementById("vibe-filter");
-  const budgetSlider = document.getElementById("budget-slider");
-  const budgetText = document.getElementById("budget-value-text");
-
-  if (usernameNav) usernameNav.textContent = currentUserState.username;
-  if (budgetNav) budgetNav.textContent = `$${activeBudgetFilter}`;
-  if (vibeSelect) vibeSelect.value = activeVibeFilter;
-  if (budgetSlider) budgetSlider.value = activeBudgetFilter;
-  if (budgetText) budgetText.textContent = `$${activeBudgetFilter}`;
-}
-
-function setupDashboardEventListeners() {
-  const vibeSelect = document.getElementById("vibe-filter");
-  if (vibeSelect) {
-    vibeSelect.addEventListener("change", function (event) {
-      activeVibeFilter = event.target.value;
-      saveFiltersToSession(activeVibeFilter, activeBudgetFilter);
-      updateAppUI();
-    });
-  }
-
-  const budgetSlider = document.getElementById("budget-slider");
-  const budgetText = document.getElementById("budget-value-text");
-  if (budgetSlider) {
-    budgetSlider.addEventListener("input", function (event) {
-      activeBudgetFilter = Number(event.target.value);
-      if (budgetText) budgetText.textContent = `$${activeBudgetFilter}`;
-      saveFiltersToSession(activeVibeFilter, activeBudgetFilter);
-      updateAppUI();
-    });
-  }
-
-  const searchInput = document.getElementById("search-input");
-  if (searchInput) {
-    searchInput.addEventListener("input", function (event) {
-      currentSearchQuery = event.target.value.toLowerCase().trim();
-      updateAppUI();
-    });
-  }
-
-  const sortSelect = document.getElementById("sort-select");
-  if (sortSelect) {
-    sortSelect.addEventListener("change", function (event) {
-      currentSortMode = event.target.value;
-      updateAppUI();
-    });
-  }
-
-  const loadFiveBtn = document.getElementById("load-five-btn");
-  if (loadFiveBtn) {
-    loadFiveBtn.addEventListener("click", function () {
-      const cappedFive = loadMatchesUntilLimit(restaurantData, activeVibeFilter, activeBudgetFilter, 5);
-      currentFilteredList = cappedFive;
-      renderCards(currentFilteredList, handleCardClick, currentUserState.favorites || []);
-      plotRestaurantMapMarkers(currentFilteredList);
-    });
-  }
-
-  const gridViewBtn = document.getElementById("view-grid-btn");
-  const mapViewBtn = document.getElementById("view-map-btn");
-  const mapSection = document.getElementById("map-section");
-  const cardsFeed = document.getElementById("cards-feed");
-
-  if (gridViewBtn && mapViewBtn) {
-    gridViewBtn.addEventListener("click", function () {
-      gridViewBtn.classList.add("active");
-      mapViewBtn.classList.remove("active");
-      if (mapSection) mapSection.classList.remove("active");
-      if (cardsFeed) cardsFeed.style.display = "grid";
-      isMapViewActive = false;
-    });
-
-    mapViewBtn.addEventListener("click", function () {
-      mapViewBtn.classList.add("active");
-      gridViewBtn.classList.remove("active");
-      if (mapSection) mapSection.classList.add("active");
-      if (cardsFeed) cardsFeed.style.display = "none";
-      isMapViewActive = true;
-      if (leafletMapInstance) {
-        setTimeout(() => leafletMapInstance.invalidateSize(), 100);
-      }
-    });
-  }
-
-  const openFavBtn = document.getElementById("open-fav-btn");
-  const closeFavBtn = document.getElementById("close-fav-btn");
-  const favDrawer = document.getElementById("favorites-drawer");
-
-  if (openFavBtn && favDrawer) {
-    openFavBtn.addEventListener("click", function () {
-      favDrawer.classList.add("open");
-    });
-  }
-
-  if (closeFavBtn && favDrawer) {
-    closeFavBtn.addEventListener("click", function () {
-      favDrawer.classList.remove("open");
-    });
-  }
-
-  const favPopBtn = document.getElementById("fav-pop-btn");
-  const favShiftBtn = document.getElementById("fav-shift-btn");
-
-  if (favPopBtn) {
-    favPopBtn.addEventListener("click", function () {
-      currentUserState = popLastFavorite(currentUserState);
-      localStorage.setItem("restaurant_finder_user", JSON.stringify(currentUserState));
-      updateAppUI();
-    });
-  }
-
-  if (favShiftBtn) {
-    favShiftBtn.addEventListener("click", function () {
-      currentUserState = shiftFirstFavorite(currentUserState);
-      localStorage.setItem("restaurant_finder_user", JSON.stringify(currentUserState));
-      updateAppUI();
-    });
-  }
-
-  const closeModalBtn = document.getElementById("close-modal-btn");
-  const modalOverlay = document.getElementById("detail-modal");
-
-  if (closeModalBtn && modalOverlay) {
-    closeModalBtn.addEventListener("click", closeModal);
-    modalOverlay.addEventListener("click", function (event) {
-      if (event.target === modalOverlay) {
-        closeModal();
-      }
-    });
-  }
-
-  document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape") {
-      closeModal();
-      if (favDrawer) favDrawer.classList.remove("open");
     }
+    searchDropdown.classList.add("active");
   });
 
-  const logoutBtn = document.getElementById("logout-btn");
-  if (logoutBtn) {
-    logoutBtn.addEventListener("click", logoutUser);
-  }
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest(".nav-search")) searchDropdown.classList.remove("active");
+  });
 }
 
 function handleCardClick(restaurant) {
-  console.log("📍 Card clicked:", restaurant.name);
   renderRestaurantDetailModal(restaurant);
 }
 
 function closeModal() {
-  const modalOverlay = document.getElementById("detail-modal");
-  if (modalOverlay) {
-    modalOverlay.classList.remove("active");
-  }
+  document.getElementById("detail-modal")?.classList.remove("active");
 }
 
-function openAuthModal() {
+function openAuthModal(mode) {
   const authModal = document.getElementById("auth-modal");
-  if (typeof hideAuthError === "function") {
-    hideAuthError("auth-error-message");
+  hideAuthError("auth-error-message");
+  const modeSelect = document.getElementById("auth-mode");
+  if (modeSelect) {
+    modeSelect.value = mode || "login";
+    modeSelect.dispatchEvent(new Event("change"));
   }
-  if (authModal) {
-    authModal.classList.add("active");
-  }
+  if (authModal) authModal.classList.add("active");
 }
 
 function closeAuthModal() {
-  const authModal = document.getElementById("auth-modal");
-  if (authModal) {
-    authModal.classList.remove("active");
-  }
+  document.getElementById("auth-modal")?.classList.remove("active");
 }
 
 function syncAuthUI() {
-  const currentUser = getCurrentUser();
-  const navLoginBtn = document.getElementById("nav-login-btn") || document.querySelector(".nav-link-login");
+  currentUserState = getCurrentUser();
+  const navLoginBtn = document.getElementById("nav-login-btn");
   const ownerSection = document.getElementById("owner-dashboard-section");
-
-  if (currentUser) {
+  if (currentUserState) {
     if (navLoginBtn) {
-      navLoginBtn.textContent = `Logout (${currentUser.name})`;
-      navLoginBtn.title = `Logged in as ${currentUser.email} (${currentUser.role}). Click to log out.`;
+      navLoginBtn.textContent = `Logout (${currentUserState.name})`;
+      navLoginBtn.title = `Logged in as ${currentUserState.email}. Click to log out.`;
     }
-
-    if (currentUser.role === "owner") {
-      if (ownerSection) {
-        ownerSection.classList.remove("hidden");
-        renderOwnerDashboard(currentUser);
-      }
+    if (currentUserState.role === "owner") {
+      ownerSection?.classList.remove("hidden");
+      renderOwnerDashboard(currentUserState).catch(function () {});
     } else {
-      if (ownerSection) {
-        ownerSection.classList.add("hidden");
-      }
+      ownerSection?.classList.add("hidden");
     }
   } else {
     if (navLoginBtn) {
       navLoginBtn.textContent = "Login";
-      navLoginBtn.title = "Click to Login or Sign Up";
+      navLoginBtn.title = "Sign in or create an account";
     }
-    if (ownerSection) {
-      ownerSection.classList.add("hidden");
-    }
+    ownerSection?.classList.add("hidden");
   }
 }
 
-function renderOwnerDashboard(ownerUser) {
+async function renderOwnerDashboard(ownerUser) {
   const container = document.getElementById("owner-restaurants-container");
   const welcomeText = document.getElementById("owner-welcome-text");
-  if (!container) return;
+  if (!container || !ownerUser || ownerUser.role !== "owner") return;
+  if (welcomeText) welcomeText.textContent = `Managing restaurants for ${ownerUser.name}`;
+  container.textContent = "Loading your restaurants...";
 
-  if (welcomeText) {
-    welcomeText.textContent = `Managing restaurant(s) for ${ownerUser.name} (${ownerUser.email})`;
-  }
-
-  const ownerRestaurants = restaurantData.filter(function (restaurant) {
-    return restaurant.ownerEmail && restaurant.ownerEmail.toLowerCase() === ownerUser.email.toLowerCase();
-  });
-
-  container.innerHTML = "";
-
-  if (ownerRestaurants.length === 0) {
-    container.innerHTML = `
-      <div class="owner-empty-state">
-        <div class="owner-empty-emoji">🏪</div>
-        <h3>No Restaurant Currently Linked to ${ownerUser.email}</h3>
-        <p>You are logged in with Owner permissions, but no restaurant in the catalog is currently linked to this email address.</p>
-        <div class="owner-demo-tip">
-          <strong>💡 Pre-configured Owner Accounts for Quick Testing:</strong>
-          <ul>
-            <li><code>marco@tacofiesta.com</code> — Taco Loco Fiesta</li>
-            <li><code>yuki@matchachill.com</code> — Matcha & Chill Cafe</li>
-            <li><code>bella@trattoria.com</code> — Trattoria Bella Notte</li>
-            <li><code>tyler@burgerroyale.com</code> — Burger Royale & Brews</li>
-          </ul>
-          <small>Password for all demo accounts: <code>password123</code></small>
-        </div>
-      </div>
-    `;
-    return;
-  }
-
-  ownerRestaurants.forEach(function (restaurant) {
-    const { id, name, emoji, cuisine, vibe, budget, rating, description, location, dishes, menu, reviews } = restaurant;
-    const currentDishes = dishes || menu || [];
-    const reviewCount = reviews ? reviews.length : 0;
-
-    const card = document.createElement("article");
-    card.className = "owner-restaurant-card";
-    card.setAttribute("data-restaurant-id", id);
-
-    const safeDescription = description || "";
-
-    card.innerHTML = `
-      <div class="owner-card-header">
-        <div class="owner-rest-meta">
-          <div class="owner-rest-emoji">${emoji || '🍽️'}</div>
-          <div>
-            <h3 class="owner-rest-name">${name}</h3>
-            <p class="owner-rest-sub">${cuisine} • <span class="owner-vibe-tag">${vibe} vibe</span> • 📍 ${location ? location.address : 'Downtown'}</p>
-          </div>
-        </div>
-
-        <div class="owner-rating-box">
-          <div class="owner-rating-score">⭐ ${rating} / 5.0</div>
-          <div class="owner-rating-count">${reviewCount} customer review${reviewCount === 1 ? '' : 's'}</div>
-        </div>
-      </div>
-
-      <div class="owner-card-body">
-        <div class="owner-panel owner-edit-panel">
-          <h4 class="owner-panel-title">✏️ Edit Restaurant Info</h4>
-          <p class="owner-panel-desc">Update description and budget immutably using spread syntax.</p>
-
-          <form class="owner-edit-form" data-id="${id}">
-            <div class="form-group">
-              <label class="form-label" for="edit-desc-${id}">Description</label>
-              <textarea id="edit-desc-${id}" class="form-input owner-textarea" rows="3" required>${safeDescription}</textarea>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" for="edit-budget-${id}">Average Budget per Meal (₹)</label>
-              <input type="number" id="edit-budget-${id}" class="form-input" value="${budget}" min="10" max="5000" required>
-            </div>
-
-            <button type="submit" class="btn btn-secondary" style="width: 100%;">
-              💾 Save Changes (Spread Update)
-            </button>
-            <div class="owner-status-toast hidden" id="edit-success-${id}">
-              ✨ Info updated successfully!
-            </div>
-          </form>
-        </div>
-
-        <div class="owner-panel owner-dishes-panel">
-          <h4 class="owner-panel-title">🍲 Dishes & Menu Management</h4>
-          <p class="owner-panel-desc">Add a dish to your menu in real-time via array methods.</p>
-
-          <form class="owner-add-dish-form" data-id="${id}">
-            <div class="owner-add-dish-row">
-              <div style="flex: 2;">
-                <input type="text" class="form-input owner-dish-name-input" placeholder="Dish Name (e.g. Avocado Toast)" required>
-              </div>
-              <div style="flex: 1; max-width: 130px;">
-                <input type="number" class="form-input owner-dish-price-input" placeholder="Price (₹)" min="1" max="5000" required>
-              </div>
-              <button type="submit" class="btn btn-primary btn-sm owner-add-btn">
-                ➕ Add Dish
-              </button>
-            </div>
-          </form>
-
-          <div class="owner-dishes-wrapper">
-            <h5 class="owner-dishes-title">Active Dishes (<span id="dish-count-${id}">${currentDishes.length}</span>):</h5>
-            <ul class="owner-dishes-list" id="owner-dishes-list-${id}">
-              ${currentDishes.map(function (dish) {
-                return `
-                  <li class="owner-dish-item">
-                    <span class="owner-dish-name">🍽️ ${dish.name}</span>
-                    <span class="owner-dish-price">₹${dish.price}</span>
-                  </li>
-                `;
-              }).join('')}
-            </ul>
-          </div>
-        </div>
-      </div>
-    `;
-
-    const editForm = card.querySelector(`.owner-edit-form[data-id="${id}"]`);
-    if (editForm) {
-      editForm.addEventListener("submit", function (e) {
-        e.preventDefault();
-        const newDescInput = document.getElementById(`edit-desc-${id}`);
-        const newBudgetInput = document.getElementById(`edit-budget-${id}`);
-        const successMsg = document.getElementById(`edit-success-${id}`);
-
-        const newDesc = newDescInput ? newDescInput.value.trim() : safeDescription;
-        const newBudget = newBudgetInput ? Number(newBudgetInput.value) : budget;
-
-        const rIndex = restaurantData.findIndex(function (r) {
-          return r.id === id;
-        });
-
-        if (rIndex !== -1) {
-          const updatedRestaurant = {
-            ...restaurantData[rIndex],
-            description: newDesc,
-            budget: newBudget
-          };
-          restaurantData[rIndex] = updatedRestaurant;
-
-          if (successMsg) {
-            successMsg.classList.remove("hidden");
-            setTimeout(function () {
-              successMsg.classList.add("hidden");
-            }, 3000);
-          }
-
-          if (typeof filterRestaurants === "function" && typeof renderCards === "function") {
-            const cardsFeed = document.getElementById("cards-feed");
-            if (cardsFeed && !cardsFeed.classList.contains("hidden")) {
-              const vibeRadio = document.querySelector('input[name="vibe"]:checked');
-              const rawBudget = Number(document.getElementById("budget-input")?.value) || 500;
-              const matches = filterRestaurants(vibeRadio ? vibeRadio.value : "all", rawBudget, restaurantData);
-              renderCards(matches, handleCardClick, []);
-            }
-          }
-        }
-      });
+  try {
+    const response = await apiRequest("/restaurants/mine");
+    const restaurants = response.data || [];
+    container.replaceChildren();
+    if (restaurants.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "owner-empty-state";
+      empty.textContent = "No restaurants are currently linked to this owner account.";
+      container.appendChild(empty);
+      return;
     }
 
-    const addDishForm = card.querySelector(`.owner-add-dish-form[data-id="${id}"]`);
-    if (addDishForm) {
-      addDishForm.addEventListener("submit", function (e) {
-        e.preventDefault();
-        const nameInput = addDishForm.querySelector(".owner-dish-name-input");
-        const priceInput = addDishForm.querySelector(".owner-dish-price-input");
+    restaurants.forEach(function (restaurant) {
+      const id = String(restaurant.id);
+      const dishes = restaurant.dishes || restaurant.menu || [];
+      const card = document.createElement("article");
+      card.className = "owner-restaurant-card";
+      card.dataset.restaurantId = id;
+      card.innerHTML = `
+        <div class="owner-card-header">
+          <div class="owner-rest-meta">
+            <div class="owner-rest-emoji">${escapeHtml(restaurant.emoji || "🍽️")}</div>
+            <div><h3 class="owner-rest-name">${escapeHtml(restaurant.name)}</h3>
+              <p class="owner-rest-sub">${escapeHtml(restaurant.cuisine)} · ${escapeHtml(restaurant.vibe)} · ${escapeHtml(restaurant.location?.address || "")}</p></div>
+          </div>
+          <div class="owner-rating-box"><div class="owner-rating-score">⭐ ${Number(restaurant.rating).toFixed(1)} / 5</div>
+            <div class="owner-rating-count">${(restaurant.reviews || []).length} customer reviews</div></div>
+        </div>
+        <div class="owner-card-body">
+          <div class="owner-panel">
+            <h4 class="owner-panel-title">Edit Restaurant Info</h4>
+            <form class="owner-edit-form" data-id="${escapeHtml(id)}">
+              <div class="form-group"><label class="form-label" for="owner-desc-${escapeHtml(id)}">Description</label>
+                <textarea id="owner-desc-${escapeHtml(id)}" class="form-input owner-textarea" rows="3" required>${escapeHtml(restaurant.description || "")}</textarea></div>
+              <div class="form-group"><label class="form-label" for="owner-budget-${escapeHtml(id)}">Average Budget per Meal (₹)</label>
+                <input id="owner-budget-${escapeHtml(id)}" class="form-input" type="number" min="0" max="5000" value="${Number(restaurant.budget)}" required></div>
+              <button type="submit" class="btn btn-secondary">Save Changes</button>
+              <p class="owner-status-toast hidden" data-owner-status role="status"></p>
+            </form>
+          </div>
+          <div class="owner-panel">
+            <h4 class="owner-panel-title">Dishes &amp; Menu Management</h4>
+            <form class="owner-add-dish-form" data-id="${escapeHtml(id)}">
+              <div class="owner-add-dish-row">
+                <div><input class="form-input owner-dish-name-input" placeholder="Dish name" required></div>
+                <div><input class="form-input owner-dish-price-input" type="number" min="0" placeholder="Price (₹)" required></div>
+                <button type="submit" class="btn btn-primary btn-sm owner-add-btn">Add Dish</button>
+              </div>
+            </form>
+            <div class="owner-dishes-wrapper"><h5 class="owner-dishes-title">Active Dishes (${dishes.length}):</h5>
+              <ul class="owner-dishes-list">${dishes.map(function (dish) {
+                return `<li class="owner-dish-item"><span class="owner-dish-name">${escapeHtml(dish.name)}</span><span class="owner-dish-price">₹${Number(dish.price)}</span></li>`;
+              }).join("")}</ul></div>
+          </div>
+        </div>`;
 
-        const dishName = nameInput ? nameInput.value.trim() : "";
-        const dishPrice = priceInput ? Number(priceInput.value) : 0;
-
-        if (dishName && dishPrice > 0) {
-          const rIndex = restaurantData.findIndex(function (r) {
-            return r.id === id;
+      card.querySelector(".owner-edit-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const button = form.querySelector("button[type=submit]");
+        button.disabled = true;
+        try {
+          await apiRequest(`/restaurants/${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              description: form.querySelector("textarea").value.trim(),
+              budget: Number(form.querySelector("input[type=number]").value)
+            })
           });
-
-          if (rIndex !== -1) {
-            const targetRest = restaurantData[rIndex];
-            if (!targetRest.dishes) targetRest.dishes = [];
-            if (!targetRest.menu) targetRest.menu = targetRest.dishes;
-
-            const newDish = { name: dishName, price: dishPrice };
-
-            targetRest.dishes.push(newDish);
-            if (targetRest.menu !== targetRest.dishes) {
-              targetRest.menu.push(newDish);
-            }
-
-            if (nameInput) nameInput.value = "";
-            if (priceInput) priceInput.value = "";
-
-            const countSpan = document.getElementById(`dish-count-${id}`);
-            if (countSpan) {
-              countSpan.textContent = targetRest.dishes.length;
-            }
-
-            const listEl = document.getElementById(`owner-dishes-list-${id}`);
-            if (listEl) {
-              listEl.innerHTML = targetRest.dishes.map(function (dish) {
-                return `
-                  <li class="owner-dish-item">
-                    <span class="owner-dish-name">🍽️ ${dish.name}</span>
-                    <span class="owner-dish-price">₹${dish.price}</span>
-                  </li>
-                `;
-              }).join('');
-            }
-          }
+          await refreshRestaurantData();
+          await renderOwnerDashboard(getCurrentUser());
+          setStatusForOwner(id, "Restaurant information saved.");
+          if (cardsFeedVisible()) applyRestaurantFilters();
+        } catch (error) {
+          showOwnerError(error.message);
+        } finally {
+          button.disabled = false;
         }
       });
-    }
 
-    container.appendChild(card);
-  });
-}
-
-function updateAppUI() {
-  currentUserState = getCurrentUser() || currentUserState;
-  const favIds = currentUserState ? (currentUserState.favorites || []) : [];
-
-  let filtered = filterRestaurants(activeVibeFilter, activeBudgetFilter, restaurantData);
-
-  if (currentSearchQuery !== "") {
-    filtered = filtered.filter(function (spot) {
-      return spot.name.toLowerCase().includes(currentSearchQuery) ||
-             spot.cuisine.toLowerCase().includes(currentSearchQuery) ||
-             spot.vibe.toLowerCase().includes(currentSearchQuery);
+      card.querySelector(".owner-add-dish-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const button = form.querySelector("button[type=submit]");
+        const name = form.querySelector(".owner-dish-name-input").value.trim();
+        const price = Number(form.querySelector(".owner-dish-price-input").value);
+        const existing = restaurantData.find(function (item) { return String(item.id) === id; }) || restaurant;
+        const dish = { name: name, price: price };
+        button.disabled = true;
+        try {
+          await apiRequest(`/restaurants/${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              dishes: [...(existing.dishes || existing.menu || []), dish],
+              menu: [...(existing.menu || existing.dishes || []), dish]
+            })
+          });
+          await refreshRestaurantData();
+          await renderOwnerDashboard(getCurrentUser());
+          setStatusForOwner(id, "Dish added to the menu.");
+          if (cardsFeedVisible()) applyRestaurantFilters();
+        } catch (error) {
+          showOwnerError(error.message);
+        } finally {
+          button.disabled = false;
+        }
+      });
+      container.appendChild(card);
     });
+  } catch (error) {
+    container.textContent = error.message || "Your restaurants could not be loaded.";
   }
-
-  filtered = sortRestaurants(filtered, currentSortMode);
-  currentFilteredList = filtered;
-
-  renderCards(currentFilteredList, handleCardClick, favIds);
-
-  plotRestaurantMapMarkers(currentFilteredList);
-
-  renderFavoritesDrawer(favIds, restaurantData);
 }
 
+function setStatusForOwner(id, message) {
+  const card = document.querySelector(`.owner-restaurant-card[data-restaurant-id="${CSS.escape(String(id))}"]`);
+  const status = card && card.querySelector("[data-owner-status]");
+  if (status) {
+    status.textContent = message;
+    status.classList.remove("hidden");
+  }
+}
+
+function showOwnerError(message) {
+  const container = document.getElementById("owner-restaurants-container");
+  if (!container) return;
+  let status = container.querySelector("[data-owner-error]");
+  if (!status) {
+    status = document.createElement("p");
+    status.dataset.ownerError = "true";
+    status.className = "error-msg visible";
+    container.prepend(status);
+  }
+  status.textContent = message;
+}
+
+window.addEventListener("DOMContentLoaded", function () {
+  initLoginPage();
+});
