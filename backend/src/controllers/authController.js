@@ -82,7 +82,9 @@ async function register(request, response, next) {
     errors.push({ field: "ownerRegistrationCode", message: "Is only accepted for owner registration." });
   }
   if (errors.length > 0) return sendError(response, 400, "VALIDATION_ERROR", "Invalid registration data", errors);
-  
+  if (role === "owner" && !validOwnerRegistrationCode(body.ownerRegistrationCode)) {
+    return sendError(response, 403, "FORBIDDEN", "A valid owner registration code is required");
+  }
 
   try {
     const existingUser = await User.findOne({ email: email }).select("_id");

@@ -158,8 +158,18 @@ function sendValidationError(response, validation) {
   return sendError(response, 400, "VALIDATION_ERROR", "Invalid restaurant data", validation.errors);
 }
 
+function ownerObjectId(user) {
+  const value = user && user._id;
+  if (!value) return null;
+  if (value instanceof mongoose.Types.ObjectId) return value;
+  if (mongoose.Types.ObjectId.isValid(String(value))) return new mongoose.Types.ObjectId(String(value));
+  return null;
+}
+
 function isRestaurantOwner(restaurant, user) {
-  return Boolean(restaurant.ownerId) && restaurant.ownerId.toString() === user._id.toString();
+  const expectedOwnerId = ownerObjectId(user);
+  return Boolean(restaurant.ownerId) && expectedOwnerId
+    && restaurant.ownerId.toString() === expectedOwnerId.toString();
 }
 
 function validateOwnerFields(input, partial) {
@@ -244,7 +254,8 @@ async function listRestaurants(request, response) {
 }
 
 async function listOwnedRestaurants(request, response) {
-  const restaurants = await Restaurant.find({ ownerId: request.authUser._id });
+  const ownerId = ownerObjectId(request.authUser);
+  const restaurants = ownerId ? await Restaurant.find({ ownerId: ownerId }) : [];
   return response.status(200).json({ success: true, data: restaurants });
 }
 
@@ -264,7 +275,7 @@ async function createRestaurant(request, response) {
   const restaurantData = {
     ...validation.data,
     ownerEmail: request.authUser.email,
-    ownerId: request.authUser._id,
+    ownerId: ownerObjectId(request.authUser) || request.authUser._id,
     rating: 0,
     reviews: []
   };
@@ -315,7 +326,7 @@ async function updateExistingRestaurant(request, response, partial) {
   if (completeValidation.errors) return sendValidationError(response, completeValidation);
   completeValidation.data.reviews = retainedReviews;
   restaurant.set(completeValidation.data);
-  if (!restaurant.ownerId) restaurant.ownerId = request.authUser._id;
+  if (!restaurant.ownerId) restaurant.ownerId = ownerObjectId(request.authUser) || request.authUser._id;
   const updatedRestaurant = await restaurant.save();
   return response.status(200).json({ success: true, data: updatedRestaurant });
 }

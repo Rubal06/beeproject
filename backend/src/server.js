@@ -2,8 +2,9 @@ const path = require("node:path");
 require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 
 const app = require("./app");
-const { connectToDatabase, sanitizeConnectionError } = require("./config/database");
+const { connectToDatabase, sanitizeConnectionError, describeMongoConnection } = require("./config/database");
 const { getJwtSecret } = require("./config/jwt");
+const { repairMisnamedOwnerIdFields, describeOwnerIdFieldRepair } = require("./lib/ownerIdFieldRepair");
 
 async function startServer() {
   try {
@@ -21,7 +22,11 @@ async function startServer() {
   }
 
   try {
-    await connectToDatabase();
+    const connection = await connectToDatabase();
+    console.log(describeMongoConnection(process.env.MONGODB_URI));
+    const repair = await repairMisnamedOwnerIdFields(connection);
+    const repairMessage = describeOwnerIdFieldRepair(repair);
+    if (repairMessage) console.log(repairMessage);
   } catch (error) {
     console.error("Could not connect to MongoDB. Check MONGODB_URI, network access, and database availability.");
     const errorName = error && typeof error.name === "string" ? error.name : "Error";

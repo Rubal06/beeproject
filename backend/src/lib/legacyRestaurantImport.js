@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { getDatabaseNameFromUri, getDatabaseTargetInfo } = require("../config/database");
 
 function buildLegacyRestaurant(source) {
   if (!source || !Number.isSafeInteger(source.id) || source.id < 1) {
@@ -79,25 +80,6 @@ async function importLegacyRestaurants(options) {
   }
 
   return counts;
-}
-
-function getDatabaseNameFromUri(uri) {
-  let parsed;
-  try {
-    parsed = new URL(uri);
-  } catch (error) {
-    throw new Error("MONGODB_URI is invalid");
-  }
-  const pathDatabaseName = decodeURIComponent(parsed.pathname.replace(/^\/+/, "").split("/")[0] || "");
-  const databaseName = pathDatabaseName || parsed.searchParams.get("dbName") || "test";
-  return databaseName;
-}
-
-function getDatabaseTargetInfo(uri) {
-  const databaseName = getDatabaseNameFromUri(uri);
-  const parsed = new URL(uri);
-  const isLocal = ["localhost", "127.0.0.1", "::1"].includes(parsed.hostname);
-  return { databaseName: databaseName, targetType: isLocal ? "local" : "remote" };
 }
 
 module.exports = { buildLegacyRestaurant, importLegacyRestaurants, getDatabaseNameFromUri, getDatabaseTargetInfo };

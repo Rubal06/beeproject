@@ -15,6 +15,29 @@ async function disconnectFromDatabase() {
   }
 }
 
+function getDatabaseNameFromUri(uri) {
+  let parsed;
+  try {
+    parsed = new URL(uri);
+  } catch (error) {
+    throw new Error("MONGODB_URI is invalid");
+  }
+  const pathDatabaseName = decodeURIComponent(parsed.pathname.replace(/^\/+/, "").split("/")[0] || "");
+  return pathDatabaseName || parsed.searchParams.get("dbName") || "test";
+}
+
+function getDatabaseTargetInfo(uri) {
+  const databaseName = getDatabaseNameFromUri(uri);
+  const parsed = new URL(uri);
+  const isLocal = ["localhost", "127.0.0.1", "::1"].includes(parsed.hostname);
+  return { databaseName: databaseName, targetType: isLocal ? "local" : "remote" };
+}
+
+function describeMongoConnection(uri) {
+  const target = getDatabaseTargetInfo(uri);
+  return `Connected to ${target.targetType} MongoDB database '${target.databaseName}'.`;
+}
+
 function sanitizeConnectionError(error, uri = process.env.MONGODB_URI) {
   let message = error && typeof error.message === "string"
     ? error.message
@@ -39,5 +62,8 @@ function sanitizeConnectionError(error, uri = process.env.MONGODB_URI) {
 module.exports = {
   connectToDatabase,
   disconnectFromDatabase,
-  sanitizeConnectionError
+  sanitizeConnectionError,
+  getDatabaseNameFromUri,
+  getDatabaseTargetInfo,
+  describeMongoConnection
 };
