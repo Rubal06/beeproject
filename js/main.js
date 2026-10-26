@@ -204,7 +204,7 @@ function setupAuthForm() {
     if (nameInput) nameInput.required = isRegister;
     const isOwnerRegistration = isRegister && roleSelect.value === "owner";
     if (ownerCodeGroup) ownerCodeGroup.classList.toggle("hidden", !isOwnerRegistration);
-    if (ownerCodeInput) ownerCodeInput.required = isOwnerRegistration;
+    if (ownerCodeInput) ownerCodeInput.required = false;
     if (submitButton) submitButton.textContent = isRegister ? "Create Account" : "Sign In";
   }
 

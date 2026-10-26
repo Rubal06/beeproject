@@ -31,17 +31,18 @@ function logoutCurrentUser() {
   }
 }
 
+
 async function authenticateOrRegisterUser(name, email, password, role, mode, ownerRegistrationCode) {
   const isLogin = mode === "login";
   const body = isLogin
     ? { email: email, password: password }
     : {
-      name: name,
-      email: email,
-      password: password,
-      role: role || "customer",
-      ...(role === "owner" ? { ownerRegistrationCode: ownerRegistrationCode } : {})
-    };
+        name: name,
+        email: email,
+        password: password,
+        role: role || "customer"
+      };
+
   const response = await apiRequest(isLogin ? "/auth/login" : "/auth/register", {
     method: "POST",
     body: JSON.stringify(body)
@@ -50,9 +51,11 @@ async function authenticateOrRegisterUser(name, email, password, role, mode, own
   if (!response || response.success !== true || !response.data) {
     throw new ApiError("The authentication service returned an invalid response.", 502, "INVALID_AUTH_RESPONSE");
   }
+
   setAuthSession({ token: response.data.token, user: response.data.user });
   return response.data.user;
 }
+
 
 function showAuthError(message, elementId) {
   const errorDiv = document.getElementById(elementId || "error-message");
