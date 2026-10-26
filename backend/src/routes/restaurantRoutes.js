@@ -1,9 +1,17 @@
+const uploadImage = require("../middleware/uploadMiddleware");
 const express = require("express");
 const restaurantController = require("../controllers/restaurantController");
 const reviewController = require("../controllers/reviewController");
 const { authenticateToken, authorizeRoles } = require("../middleware/authMiddleware");
 
 const router = express.Router();
+router.post(
+  "/restaurants/:id/image",
+  authenticateToken,
+  authorizeRoles("owner"),
+  uploadImage.single("image"),
+  restaurantController.uploadRestaurantImage
+);
 
 router.route("/restaurants")
   .get(restaurantController.listRestaurants)

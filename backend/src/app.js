@@ -1,3 +1,4 @@
+const path = require("node:path");
 const express = require("express");
 const cors = require("cors");
 const restaurantRoutes = require("./routes/restaurantRoutes");
@@ -5,6 +6,7 @@ const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 
 const app = express();
+app.use("/uploads", express.static(path.resolve(__dirname, "../public/uploads")));
 
 const allowedOrigins = new Set([
   "http://localhost:5500",

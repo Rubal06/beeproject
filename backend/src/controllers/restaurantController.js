@@ -319,6 +319,49 @@ async function updateExistingRestaurant(request, response, partial) {
   const updatedRestaurant = await restaurant.save();
   return response.status(200).json({ success: true, data: updatedRestaurant });
 }
+async function uploadRestaurantImage(request, response) {
+  const id = getRestaurantId(request, response);
+  if (id === null) return;
+
+  if (!request.file) {
+    return sendError(
+      response,
+      400,
+      "IMAGE_REQUIRED",
+      "Please select an image to upload."
+    );
+  }
+
+  const restaurant = await Restaurant.findById(id);
+
+  if (!restaurant) {
+    return sendError(
+      response,
+      404,
+      "RESTAURANT_NOT_FOUND",
+      "Restaurant not found."
+    );
+  }
+
+  if (!isRestaurantOwner(restaurant, request.authUser)) {
+    return sendError(
+      response,
+      403,
+      "FORBIDDEN",
+      "You are not authorized to manage this restaurant."
+    );
+  }
+
+  restaurant.image = `/uploads/${request.file.filename}`;
+
+  const updatedRestaurant = await restaurant.save();
+
+  return response.status(200).json({
+    success: true,
+    message: "Restaurant image uploaded successfully.",
+    data: updatedRestaurant
+  });
+}
 
 async function deleteRestaurant(request, response) {
   const id = getRestaurantId(request, response);
@@ -339,6 +382,7 @@ module.exports = {
   createRestaurant,
   replaceRestaurant,
   updateRestaurant,
+  uploadRestaurantImage,
   deleteRestaurant,
   buildRestaurantFilter
 };
