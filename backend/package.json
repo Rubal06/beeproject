@@ -1,0 +1,24 @@
+{
+  "name": "restaurant-vibe-picker-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "check": "node --check src/app.js && node --check src/server.js && node --check src/config/database.js && node --check src/config/jwt.js && node --check src/controllers/authController.js && node --check src/controllers/restaurantController.js && node --check src/controllers/reviewController.js && node --check src/controllers/userController.js && node --check src/middleware/authMiddleware.js && node --check src/models/Restaurant.js && node --check src/models/User.js && node --check src/routes/authRoutes.js && node --check src/routes/restaurantRoutes.js && node --check src/routes/userRoutes.js && node --check src/data/restaurants.js && node --check src/data/legacyRestaurants.js && node --check src/lib/legacyRestaurantImport.js && node --check src/scripts/importLegacyRestaurants.js && node --check test/auth.test.js && node --check test/restaurantRoutes.test.js && node --check test/userFeatures.test.js && node --check test/frontendApi.test.js && node --check test/cors.test.js && node --check test/legacyImport.test.js",
+    "import:legacy": "node src/scripts/importLegacyRestaurants.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.9",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.11.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
