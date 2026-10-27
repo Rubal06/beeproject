@@ -27,6 +27,39 @@ function makeBrowserApi() {
   return { window: window, storage: storage, events: events };
 }
 
+test("frontend API helper leaves FormData content type unset", async function () {
+  const browser = makeBrowserApi();
+  browser.window.FormData = FormData;
+  let requestedContentType = "unset";
+  browser.window.fetch = async function (url, options) {
+    requestedContentType = options.headers.get("Content-Type");
+    return new Response(JSON.stringify({ success: true, data: { image: "/uploads/photo.jpg" } }), {
+      status: 200,
+      headers: { "content-type": "application/json" }
+    });
+  };
+  const form = new FormData();
+  form.append("image", new Blob(["x"], { type: "image/jpeg" }), "photo.jpg");
+  await browser.window.apiRequest("/restaurants/aaaaaaaaaaaaaaaaaaaaaaaa/image", {
+    method: "POST",
+    body: form
+  });
+  assert.equal(requestedContentType, null);
+});
+
+test("frontend image URL helper keeps remote images and prefixes uploaded paths", function () {
+  const browser = makeBrowserApi();
+  assert.equal(
+    browser.window.resolveRestaurantImageUrl("https://images.unsplash.com/photo.jpg"),
+    "https://images.unsplash.com/photo.jpg"
+  );
+  assert.equal(
+    browser.window.resolveRestaurantImageUrl("/uploads/photo.jpg"),
+    "http://api.example.test/uploads/photo.jpg"
+  );
+  assert.equal(browser.window.resolveRestaurantImageUrl(""), "");
+});
+
 test("frontend API helper uses configured base URL and bearer token", async function () {
   const browser = makeBrowserApi();
   let requestedUrl = "";

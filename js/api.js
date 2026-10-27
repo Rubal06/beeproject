@@ -58,7 +58,9 @@
   async function apiRequest(path, options) {
     const requestOptions = options || {};
     const headers = new Headers(requestOptions.headers || {});
-    if (requestOptions.body !== undefined && !headers.has("Content-Type")) {
+    const FormDataCtor = window.FormData;
+    const isFormData = Boolean(FormDataCtor) && requestOptions.body instanceof FormDataCtor;
+    if (requestOptions.body !== undefined && !headers.has("Content-Type") && !isFormData) {
       headers.set("Content-Type", "application/json");
     }
 
@@ -111,7 +113,17 @@
     });
   }
 
+  function resolveRestaurantImageUrl(image) {
+    if (typeof image !== "string") return "";
+    const trimmed = image.trim();
+    if (!trimmed) return "";
+    if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith("data:")) return trimmed;
+    const origin = API_BASE_URL.replace(/\/api\/?$/, "");
+    return trimmed.startsWith("/") ? `${origin}${trimmed}` : `${origin}/${trimmed}`;
+  }
+
   window.RESTAURANT_API_BASE_URL = API_BASE_URL;
+  window.resolveRestaurantImageUrl = resolveRestaurantImageUrl;
   window.ApiError = ApiError;
   window.apiRequest = apiRequest;
   window.getAuthToken = getAuthToken;

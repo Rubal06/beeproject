@@ -1,3 +1,4 @@
+const fs = require("node:fs/promises");
 const mongoose = require("mongoose");
 const Restaurant = require("../models/Restaurant");
 
@@ -330,48 +331,40 @@ async function updateExistingRestaurant(request, response, partial) {
   const updatedRestaurant = await restaurant.save();
   return response.status(200).json({ success: true, data: updatedRestaurant });
 }
+async function removeUploadedFile(file) {
+  if (!file || !file.path) return;
+  try {
+    await fs.unlink(file.path);
+  } catch (error) {
+    if (error && error.code !== "ENOENT") return;
+  }
+}
+
 async function uploadRestaurantImage(request, response) {
   const id = getRestaurantId(request, response);
-  if (id === null) return;
+  if (id === null) {
+    await removeUploadedFile(request.file);
+    return undefined;
+  }
 
   if (!request.file) {
-    return sendError(
-      response,
-      400,
-      "IMAGE_REQUIRED",
-      "Please select an image to upload."
-    );
+    return sendError(response, 400, "IMAGE_REQUIRED", "Please select an image to upload");
   }
 
   const restaurant = await Restaurant.findById(id);
-
   if (!restaurant) {
-    return sendError(
-      response,
-      404,
-      "RESTAURANT_NOT_FOUND",
-      "Restaurant not found."
-    );
+    await removeUploadedFile(request.file);
+    return sendError(response, 404, "RESTAURANT_NOT_FOUND", "Restaurant not found");
   }
 
   if (!isRestaurantOwner(restaurant, request.authUser)) {
-    return sendError(
-      response,
-      403,
-      "FORBIDDEN",
-      "You are not authorized to manage this restaurant."
-    );
+    await removeUploadedFile(request.file);
+    return sendError(response, 403, "FORBIDDEN", "You are not authorized to manage this restaurant");
   }
 
   restaurant.image = `/uploads/${request.file.filename}`;
-
   const updatedRestaurant = await restaurant.save();
-
-  return response.status(200).json({
-    success: true,
-    message: "Restaurant image uploaded successfully.",
-    data: updatedRestaurant
-  });
+  return response.status(200).json({ success: true, data: updatedRestaurant });
 }
 
 async function deleteRestaurant(request, response) {

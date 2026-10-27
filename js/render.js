@@ -18,9 +18,12 @@ function renderCards(restaurants, onCardClick, favoriteIds) {
     const card = document.createElement("article");
     card.className = `restaurant-card ${escapeHtml(restaurant.colorClass || "card-teal")} ${escapeHtml(restaurant.sizeClass || "")}`;
     card.dataset.id = id;
-    if (restaurant.image) {
+    const imageUrl = typeof resolveRestaurantImageUrl === "function"
+      ? resolveRestaurantImageUrl(restaurant.image)
+      : restaurant.image;
+    if (imageUrl) {
       card.classList.add("has-photo");
-      card.style.backgroundImage = `linear-gradient(var(--card-overlay, rgba(0, 0, 0, 0.55)), var(--card-overlay, rgba(0, 0, 0, 0.55))), url('${String(restaurant.image).replace(/[\\'"()\n\r]/g, "") }')`;
+      card.style.backgroundImage = `linear-gradient(var(--card-overlay, rgba(0, 0, 0, 0.55)), var(--card-overlay, rgba(0, 0, 0, 0.55))), url('${String(imageUrl).replace(/[\\'"()\n\r]/g, "") }')`;
       card.style.backgroundSize = "cover";
       card.style.backgroundPosition = "center center";
       card.style.backgroundRepeat = "no-repeat";

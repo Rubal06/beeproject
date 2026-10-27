@@ -1,6 +1,8 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
+const path = require("node:path");
 const { test } = require("node:test");
 const app = require("../src/app");
 const Restaurant = require("../src/models/Restaurant");
@@ -247,6 +249,14 @@ class FakeRestaurantDocument {
 
   get reviews() {
     return this.record.reviews;
+  }
+
+  get image() {
+    return this.record.image;
+  }
+
+  set image(value) {
+    this.record.image = value;
   }
 
   toObject() {
@@ -575,6 +585,131 @@ test("restaurant API works with a mocked Mongoose model", async function (suite)
       assert.equal(aliceEdit.status, 200);
       assert.equal(aliceEdit.body.data.description, "Updated by the linked owner");
       assert.equal(Object.hasOwn(aliceEdit.body.data, "ownerId"), false);
+    });
+
+    await suite.test("uploads a restaurant image for the owning restaurant only", async function () {
+      const uploadDirectory = path.resolve(__dirname, "../public/uploads");
+      await fs.mkdir(uploadDirectory, { recursive: true });
+      const filesBefore = new Set(await fs.readdir(uploadDirectory));
+
+      async function cleanupNewUploads() {
+        const filesAfter = await fs.readdir(uploadDirectory);
+        await Promise.all(filesAfter.filter(function (file) {
+          return !filesBefore.has(file);
+        }).map(function (file) {
+          return fs.unlink(path.join(uploadDirectory, file));
+        }));
+      }
+
+      async function uploadImage(restaurantId, fileOptions, token) {
+        const form = new FormData();
+        if (fileOptions) {
+          form.append(
+            fileOptions.fieldName || "image",
+            new Blob([fileOptions.bytes], { type: fileOptions.type }),
+            fileOptions.name
+          );
+        }
+        const headers = {};
+        if (token) headers.authorization = `Bearer ${token}`;
+        const response = await fetch(`${baseUrl}/api/restaurants/${restaurantId}/image`, {
+          method: "POST",
+          headers: headers,
+          body: form
+        });
+        let body = null;
+        try {
+          body = await response.json();
+        } catch (error) {
+          body = null;
+        }
+        return { status: response.status, body: body };
+      }
+
+      const jpegBytes = Buffer.from("fake-jpeg-bytes");
+
+      try {
+        const uploaded = await uploadImage("aaaaaaaaaaaaaaaaaaaaaaaa", {
+          bytes: jpegBytes,
+          type: "image/jpeg",
+          name: "storefront.jpg"
+        }, ownerToken);
+        assert.equal(uploaded.status, 200);
+        assert.equal(uploaded.body.success, true);
+        assert.match(uploaded.body.data.image, /^\/uploads\/[0-9a-f-]+\.jpg$/i);
+        assert.equal(uploaded.body.data.name, "Sample Garden Kitchen");
+        assert.doesNotMatch(uploaded.body.data.image, /storefront/i);
+
+        const imageResponse = await fetch(`${baseUrl}${uploaded.body.data.image}`);
+        assert.equal(imageResponse.status, 200);
+        const served = Buffer.from(await imageResponse.arrayBuffer());
+        assert.deepEqual(served, jpegBytes);
+
+        const listed = await request("/api/restaurants/aaaaaaaaaaaaaaaaaaaaaaaa");
+        assert.equal(listed.body.data.image, uploaded.body.data.image);
+
+        const missing = await uploadImage("aaaaaaaaaaaaaaaaaaaaaaaa", undefined, ownerToken);
+        assert.equal(missing.status, 400);
+        assert.equal(missing.body.error.code, "IMAGE_REQUIRED");
+
+        const unsupported = await uploadImage("aaaaaaaaaaaaaaaaaaaaaaaa", {
+          bytes: Buffer.from("not-an-image"),
+          type: "text/plain",
+          name: "notes.txt"
+        }, ownerToken);
+        assert.equal(unsupported.status, 400);
+        assert.equal(unsupported.body.error.code, "UNSUPPORTED_FILE_TYPE");
+
+        const oversized = await uploadImage("aaaaaaaaaaaaaaaaaaaaaaaa", {
+          bytes: Buffer.alloc(5 * 1024 * 1024 + 1),
+          type: "image/jpeg",
+          name: "huge.jpg"
+        }, ownerToken);
+        assert.equal(oversized.status, 400);
+        assert.equal(oversized.body.error.code, "FILE_TOO_LARGE");
+
+        const unauthenticated = await uploadImage("aaaaaaaaaaaaaaaaaaaaaaaa", {
+          bytes: jpegBytes,
+          type: "image/jpeg",
+          name: "photo.jpg"
+        }, null);
+        assert.equal(unauthenticated.status, 401);
+        assert.equal(unauthenticated.body.error.code, "AUTHENTICATION_REQUIRED");
+
+        const customerUpload = await uploadImage("aaaaaaaaaaaaaaaaaaaaaaaa", {
+          bytes: jpegBytes,
+          type: "image/jpeg",
+          name: "photo.jpg"
+        }, customerToken);
+        assert.equal(customerUpload.status, 403);
+
+        const crossOwner = await uploadImage("6adf003d391d8fa6218b4661", {
+          bytes: jpegBytes,
+          type: "image/jpeg",
+          name: "photo.jpg"
+        }, ownerToken);
+        assert.equal(crossOwner.status, 403);
+        const goldenWok = await request("/api/restaurants/6adf003d391d8fa6218b4661");
+        assert.equal(goldenWok.body.data.image, "");
+
+        const invalidId = await uploadImage("not-an-object-id", {
+          bytes: jpegBytes,
+          type: "image/jpeg",
+          name: "photo.jpg"
+        }, ownerToken);
+        assert.equal(invalidId.status, 400);
+        assert.equal(invalidId.body.error.code, "INVALID_RESTAURANT_ID");
+
+        const missingRestaurant = await uploadImage("eeeeeeeeeeeeeeeeeeeeeeee", {
+          bytes: jpegBytes,
+          type: "image/jpeg",
+          name: "photo.jpg"
+        }, ownerToken);
+        assert.equal(missingRestaurant.status, 404);
+        assert.equal(missingRestaurant.body.error.code, "RESTAURANT_NOT_FOUND");
+      } finally {
+        await cleanupNewUploads();
+      }
     });
 
     await suite.test("returns 400 for invalid IDs and 404 for missing records", async function () {

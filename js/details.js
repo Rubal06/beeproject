@@ -40,9 +40,12 @@ function renderExploreGrid(activeId) {
     card.tabIndex = 0;
     card.setAttribute("role", "link");
     card.setAttribute("aria-label", `View details for ${restaurant.name}`);
-    if (restaurant.image) {
+    const imageUrl = typeof resolveRestaurantImageUrl === "function"
+      ? resolveRestaurantImageUrl(restaurant.image)
+      : restaurant.image;
+    if (imageUrl) {
       card.classList.add("has-photo");
-      card.style.backgroundImage = `linear-gradient(var(--card-overlay, rgba(0, 0, 0, 0.55)), var(--card-overlay, rgba(0, 0, 0, 0.55))), url('${String(restaurant.image).replace(/[\\'"()\n\r]/g, "")}')`;
+      card.style.backgroundImage = `linear-gradient(var(--card-overlay, rgba(0, 0, 0, 0.55)), var(--card-overlay, rgba(0, 0, 0, 0.55))), url('${String(imageUrl).replace(/[\\'"()\n\r]/g, "")}')`;
       card.style.backgroundSize = "cover";
       card.style.backgroundPosition = "center center";
     }
@@ -75,8 +78,11 @@ function renderRestaurantDetails(restaurant) {
   document.title = `${restaurant.name} — Explore Restaurants`;
   const photo = document.getElementById("details-photo");
   if (photo) {
-    photo.classList.toggle("hidden", !restaurant.image);
-    if (restaurant.image) photo.style.backgroundImage = `url('${String(restaurant.image).replace(/[\\'"()\n\r]/g, "")}')`;
+    const imageUrl = typeof resolveRestaurantImageUrl === "function"
+      ? resolveRestaurantImageUrl(restaurant.image)
+      : restaurant.image;
+    photo.classList.toggle("hidden", !imageUrl);
+    if (imageUrl) photo.style.backgroundImage = `url('${String(imageUrl).replace(/[\\'"()\n\r]/g, "")}')`;
   }
   document.getElementById("details-emoji").textContent = restaurant.emoji || "🍽️";
   document.getElementById("details-name").textContent = restaurant.name;

@@ -379,6 +379,10 @@ async function renderOwnerDashboard(ownerUser) {
       const id = String(restaurant.id);
       const dishes = restaurant.dishes || restaurant.menu || [];
       const card = document.createElement("article");
+      const imageUrl = typeof resolveRestaurantImageUrl === "function"
+        ? resolveRestaurantImageUrl(restaurant.image)
+        : (restaurant.image || "");
+      const safePreviewUrl = String(imageUrl).replace(/[\\'"()\n\r]/g, "");
       card.className = "owner-restaurant-card";
       card.dataset.restaurantId = id;
       card.innerHTML = `
@@ -401,6 +405,18 @@ async function renderOwnerDashboard(ownerUser) {
                 <input id="owner-budget-${escapeHtml(id)}" class="form-input" type="number" min="0" max="5000" value="${Number(restaurant.budget)}" required></div>
               <button type="submit" class="btn btn-secondary">Save Changes</button>
               <p class="owner-status-toast hidden" data-owner-status role="status"></p>
+            </form>
+            <form class="owner-image-form" data-id="${escapeHtml(id)}">
+              <h4 class="owner-panel-title">Restaurant Image</h4>
+              <p class="owner-panel-desc">JPEG, PNG, WEBP, or GIF. Maximum 5 MB.</p>
+              ${safePreviewUrl
+                ? `<div class="owner-image-preview" style="background-image: url('${safePreviewUrl}')"></div>`
+                : `<div class="owner-image-preview owner-image-preview-empty">${escapeHtml(restaurant.emoji || "🍽️")}</div>`}
+              <div class="form-group">
+                <label class="form-label" for="owner-image-${escapeHtml(id)}">Choose image</label>
+                <input id="owner-image-${escapeHtml(id)}" class="form-input owner-image-input" type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg">
+              </div>
+              <button type="submit" class="btn btn-secondary">Upload Image</button>
             </form>
           </div>
           <div class="owner-panel">
@@ -442,6 +458,47 @@ async function renderOwnerDashboard(ownerUser) {
           button.disabled = false;
         }
       });
+
+      const imageForm = card.querySelector(".owner-image-form");
+      if (imageForm) {
+        const fileInput = imageForm.querySelector(".owner-image-input");
+        const preview = imageForm.querySelector(".owner-image-preview");
+        if (fileInput && preview) {
+          fileInput.addEventListener("change", function () {
+            const file = fileInput.files && fileInput.files[0];
+            if (!file || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") return;
+            preview.style.backgroundImage = `url('${URL.createObjectURL(file)}')`;
+            preview.textContent = "";
+            preview.classList.remove("owner-image-preview-empty");
+          });
+        }
+        imageForm.addEventListener("submit", async function (event) {
+          event.preventDefault();
+          const file = fileInput && fileInput.files && fileInput.files[0];
+          if (!file) {
+            showOwnerError("Please select an image to upload.");
+            return;
+          }
+          const button = imageForm.querySelector("button[type=submit]");
+          if (button) button.disabled = true;
+          try {
+            const formData = new FormData();
+            formData.append("image", file);
+            await apiRequest(`/restaurants/${encodeURIComponent(id)}/image`, {
+              method: "POST",
+              body: formData
+            });
+            await refreshRestaurantData();
+            await renderOwnerDashboard(getCurrentUser());
+            setStatusForOwner(id, "Restaurant image uploaded.");
+            if (typeof cardsFeedVisible === "function" && cardsFeedVisible()) applyRestaurantFilters();
+          } catch (error) {
+            showOwnerError(error.message);
+          } finally {
+            if (button) button.disabled = false;
+          }
+        });
+      }
 
       card.querySelector(".owner-add-dish-form").addEventListener("submit", async function (event) {
         event.preventDefault();

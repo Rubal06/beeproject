@@ -1,6 +1,7 @@
 const path = require("node:path");
 const express = require("express");
 const cors = require("cors");
+const multer = require("multer");
 const restaurantRoutes = require("./routes/restaurantRoutes");
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
@@ -47,6 +48,32 @@ app.use(function (request, response) {
 app.use(function (error, request, response, next) {
   if (response.headersSent) {
     return next(error);
+  }
+
+  if (error && error.name === "ImageUploadError") {
+    return response.status(error.status || 400).json({
+      success: false,
+      error: {
+        code: error.code || "UPLOAD_ERROR",
+        message: error.message
+      }
+    });
+  }
+
+  if (error instanceof multer.MulterError) {
+    const isTooLarge = error.code === "LIMIT_FILE_SIZE";
+    const isUnexpectedFile = error.code === "LIMIT_UNEXPECTED_FILE" || error.code === "LIMIT_FILE_COUNT";
+    return response.status(400).json({
+      success: false,
+      error: {
+        code: isTooLarge ? "FILE_TOO_LARGE" : isUnexpectedFile ? "INVALID_IMAGE" : "UPLOAD_ERROR",
+        message: isTooLarge
+          ? "Image must be 5 MB or smaller."
+          : isUnexpectedFile
+            ? "Upload a single image using the image form field."
+            : "The image could not be uploaded."
+      }
+    });
   }
 
   const isMalformedJson = error instanceof SyntaxError && error.status === 400 && Object.prototype.hasOwnProperty.call(error, "body");

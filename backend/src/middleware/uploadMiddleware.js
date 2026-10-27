@@ -1,29 +1,48 @@
 const multer = require("multer");
+const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
 const uploadDirectory = path.resolve(__dirname, "../../public/uploads");
+fs.mkdirSync(uploadDirectory, { recursive: true });
 
-const allowedMimeTypes = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif"
-]);
+const allowedMimeTypes = {
+  "image/jpeg": [".jpg", ".jpeg"],
+  "image/png": [".png"],
+  "image/webp": [".webp"],
+  "image/gif": [".gif"]
+};
+
+function createUploadError(message, code) {
+  const error = new Error(message);
+  error.name = "ImageUploadError";
+  error.code = code;
+  error.status = 400;
+  return error;
+}
 
 const storage = multer.diskStorage({
   destination: function (request, file, callback) {
     callback(null, uploadDirectory);
   },
   filename: function (request, file, callback) {
-    const extension = path.extname(file.originalname).toLowerCase();
+    const originalExtension = path.extname(file.originalname).toLowerCase();
+    const mappedExtensions = allowedMimeTypes[file.mimetype] || [];
+    const extension = mappedExtensions.includes(originalExtension)
+      ? originalExtension
+      : (mappedExtensions[0] || ".jpg");
     callback(null, `${crypto.randomUUID()}${extension}`);
   }
 });
 
 function fileFilter(request, file, callback) {
-  if (!allowedMimeTypes.has(file.mimetype)) {
-    return callback(new Error("Only JPEG, PNG, WEBP, and GIF images are allowed."));
+  const originalExtension = path.extname(file.originalname).toLowerCase();
+  const mappedExtensions = allowedMimeTypes[file.mimetype];
+  if (!mappedExtensions || !mappedExtensions.includes(originalExtension)) {
+    return callback(createUploadError(
+      "Only JPEG, JPG, PNG, WEBP, and GIF images are allowed.",
+      "UNSUPPORTED_FILE_TYPE"
+    ));
   }
 
   callback(null, true);

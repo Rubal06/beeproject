@@ -1805,6 +1805,24 @@ h1, h2, h3, h4, h5, h6 {
   margin-bottom: var(--spacing-sm);
 }
 
+.owner-image-preview {
+  width: 100%;
+  height: 140px;
+  border-radius: var(--radius-sm);
+  border: var(--border-thin);
+  background-color: var(--bg-secondary);
+  background-size: cover;
+  background-position: center;
+  margin-bottom: var(--spacing-sm);
+}
+
+.owner-image-preview-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.4rem;
+}
+
 .owner-textarea {
   resize: vertical;
   min-height: 85px;
