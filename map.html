@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Find Restaurants on the Map — Restaurant Finder</title>
+  <meta name="description" content="Explore restaurant locations, ratings, and customer reviews on an interactive map.">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="details-page-body">
+
+  <header class="details-topbar">
+    <div class="hero-navbar details-navbar">
+      <a href="index.html" class="hero-logo-simple">
+        <span class="badge-emoji">🍔</span> Restaurant Finder
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="explore-restaurants.html" class="nav-link">Explore Restaurants</a>
+        <a href="map.html" class="nav-link nav-link-active" aria-current="page">Find on Map</a>
+        <a href="index.html#filter-section" class="nav-link">Find Your Vibe</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="map-main">
+    <div class="map-container-outer">
+      <div class="map-page-header">
+        <div class="map-nav-back-row">
+          <a href="explore-restaurants.html" class="details-back-link" id="map-back-to-explore">← Back to All Restaurants</a>
+        </div>
+        <h1 class="map-page-title">Find Restaurants on the Map 🗺️</h1>
+        <p class="map-page-subtitle">Explore restaurant locations, ratings and reviews.</p>
+
+        <!-- Search Bar -->
+        <div class="map-search-bar-wrap">
+          <div class="map-search-box">
+            <span class="map-search-icon" aria-hidden="true">🔍</span>
+            <input type="text" id="map-search-input" class="map-search-input" placeholder="Search restaurants by name, cuisine, or vibe..." autocomplete="off" spellcheck="false" aria-label="Search restaurants on the map">
+            <button type="button" id="map-search-clear" class="map-search-clear hidden" aria-label="Clear map search">&times;</button>
+          </div>
+          <div id="map-search-results" class="map-search-results hidden" role="listbox" aria-label="Matching search results"></div>
+        </div>
+
+        <div class="map-toolbar">
+          <span id="map-status-pill" class="map-pill" role="status" aria-live="polite">Loading restaurants...</span>
+          <button type="button" id="map-reset-view-btn" class="btn btn-sm btn-secondary map-reset-btn" title="Center map to show all restaurants">📍 Reset View</button>
+        </div>
+      </div>
+
+      <!-- Map Display Area -->
+      <div class="map-viewport-wrapper">
+        <div id="map" class="restaurant-leaflet-map" role="region" aria-label="Interactive Restaurant Discovery Map"></div>
+
+        <!-- Overlays for state management -->
+        <div id="map-loading-overlay" class="map-overlay-layer hidden" aria-live="polite">
+          <div class="map-spinner"></div>
+          <p>Finding restaurants on the map...</p>
+        </div>
+
+        <div id="map-error-overlay" class="map-overlay-layer hidden" role="alert">
+          <div class="map-overlay-icon">⚠️</div>
+          <h3 id="map-error-title">Unable to Load Map Data</h3>
+          <p id="map-error-msg">We couldn't connect to the restaurant service. Check that the backend is running.</p>
+          <button type="button" id="map-retry-btn" class="btn btn-primary" style="margin-top: 12px;">Retry Loading</button>
+        </div>
+
+        <div id="map-offline-banner" class="map-offline-banner hidden" role="status">
+          <span>⚠️ Offline: Street map tiles require an internet connection to display.</span>
+          <button type="button" id="map-offline-dismiss" aria-label="Dismiss offline alert">&times;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-container">
+      <div class="footer-col footer-brand">
+        <a href="index.html" class="brand-logo" style="text-decoration:none;">
+          <span class="badge-emoji">🍔</span> Restaurant Finder
+        </a>
+        <p class="footer-tagline">
+          Good food is just a search away. Find curated local spots tailored to your mood, budget, and cravings.
+        </p>
+      </div>
+      <div class="footer-col footer-links-grid">
+        <div class="footer-links-group">
+          <h4>Explore</h4>
+          <ul class="footer-links-list">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="explore-restaurants.html">Restaurants</a></li>
+            <li><a href="map.html">Find on Map</a></li>
+            <li><a href="index.html#filter-section">Find Your Vibe</a></li>
+          </ul>
+        </div>
+        <div class="footer-links-group">
+          <h4>Connect</h4>
+          <ul class="footer-links-list">
+            <li><a href="#">About Us</a></li>
+            <li><a href="#">Contact</a></li>
+            <li><a href="#">Foodie Blog</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-col footer-social-col">
+        <h4>Follow Us</h4>
+        <div class="footer-social-icons">
+          <a href="#" class="social-icon-btn" aria-label="Facebook">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+            </svg>
+          </a>
+          <a href="#" class="social-icon-btn" aria-label="Instagram">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+          </a>
+          <a href="#" class="social-icon-btn" aria-label="X Twitter">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4l16 16M4 20L20 4"></path>
+            </svg>
+          </a>
+          <a href="#" class="social-icon-btn" aria-label="YouTube">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path>
+              <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="currentColor"></polygon>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 Restaurant Finder. Good food is just a search away. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="js/api.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/map.js"></script>
+</body>
+</html>
